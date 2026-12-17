@@ -1,0 +1,61 @@
+# ReqaL Steam Manager
+
+An unofficial Android client for browsing a Steam library and tracking a single game session. Written in Java for Android 10 and later. The interface is primarily in Turkish. [Türkçe kılavuz](README.tr.txt)
+
+> **Account risk** — ReqaL can report a game as running without launching it. Valve prohibits artificially inflating playtime under [section 4.C of the Steam Subscriber Agreement](https://store.steampowered.com/agreement/#4). This can lead to account restrictions or termination. You can review the code and run the offline tests without signing in.
+
+## How it works
+
+- Browse the full library with small icons, search, per-account favorites and three sort orders.
+- Compare elapsed time on the phone with changes in playtime returned by Steam. A matching game ID does not guarantee additional playtime.
+- Recover from transient connection failures. A conflicting session on another device pauses recovery. Android power management, network loss and session revocation can interrupt it.
+- A foreground notification displays the current status. A partial wake lock during active sessions can increase battery drain.
+
+## Trust and storage
+
+ReqaL is independent of Valve and has not undergone a security audit. The app handles credentials directly. Never share passwords, Steam Guard codes, tokens or unredacted logs with maintainers.
+
+The client requests Steam's RSA key, encrypts the password locally and communicates with Steam over TLS. Artwork requests go to Steam content servers. There is no developer-operated login proxy. **Remember me is enabled by default.** It stores the account name, Steam ID and refresh token using AES-GCM with an Android Keystore key. Passwords and Guard codes are not intentionally persisted. Preferences also retain game IDs, account-specific settings and the last interruption reason.
+
+**Durdur** stops the game report. **Bağlantıyı kes** disconnects the client. **Çıkış yap** removes the saved sign-in from this device. Clear app storage to remove preferences and cached artwork as well.
+
+## Build from source
+
+Use Linux with JDK 21, Bash, Python 3, curl, OpenSSL, zip and unzip. Install the Android SDK platform and build tools for API 35. Set ANDROID_HOME to the SDK directory.
+
+~~~bash
+mkdir -p tools
+ln -s "$ANDROID_HOME/build-tools/35.0.0" tools/android-15
+ln -s "$ANDROID_HOME/platforms/android-35" tools/android-35
+curl -fL https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.39.0/ecj-3.39.0.jar -o tools/ecj.jar
+sha256sum -c checksums.txt
+~~~
+
+Generate a signing key once. Keep it and its password private. Android requires the same signer for updates.
+
+~~~bash
+umask 077
+if [ ! -e pass ] && [ ! -e signer.p12 ]; then
+  openssl rand -hex 28 > pass
+  keytool -genkeypair -alias reqal -keyalg RSA -keysize 3072 -validity 10000 -storetype PKCS12 -keystore signer.p12 -storepass:file pass -dname "CN=Local Build"
+fi
+bash build.sh
+~~~
+
+## Offline checks
+
+~~~bash
+java -jar tools/ecj.jar -proc:none -1.8 -cp classes -d tests tests/Check.java tests/Soak.java
+java -cp 'tests:classes:lib/*' com.reqal.session.Check
+python3 tests/reconnect.py
+# Optional 20-minute timer and encryption test
+java -cp 'tests:classes:lib/*' com.reqal.session.Soak
+~~~
+
+The recovery test runs selected service methods with a simulated scheduler, network and preference store. It cannot verify Android process recovery or live Steam behavior. Version 0.7.0 has not completed an end-to-end live Steam test.
+
+## Contributing
+
+For bug reports, include the Android version, device model, app version and whether the display was off. Please redact all personal information. Never post credentials or sensitive security findings in public issues.
+
+Developed with AI assistance. Protocol references from [SteamDatabase/Protobufs](https://github.com/SteamDatabase/Protobufs/tree/master/steam). Steam and game artwork belong to their respective owners. The original project code is released under [Apache 2.0](LICENSE). See [NOTICE](NOTICE) for bundled libraries.
