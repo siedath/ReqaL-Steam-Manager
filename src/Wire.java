@@ -1,4 +1,4 @@
-package com.reqal.session;
+package com.reqal.manager;
 
 import java.io.*;
 import java.nio.*;

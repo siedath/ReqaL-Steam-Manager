@@ -9,7 +9,7 @@ else
 fi
 bash build.sh
 "${compiler[@]}" -nowarn -proc:none -encoding UTF-8 -cp classes -d tests tests/*.java
-for suite in Check Regression; do
-  java -cp 'tests:classes:lib/*' "com.reqal.session.$suite"
+for suite in Check Regression LanguageCheck; do
+  java -cp 'tests:classes:lib/*' "com.reqal.manager.$suite"
 done
 python3 tests/reconnect.py

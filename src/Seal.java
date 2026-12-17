@@ -1,4 +1,4 @@
-package com.reqal.session;
+package com.reqal.manager;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -6,7 +6,7 @@ import javax.crypto.*;
 import javax.crypto.spec.GCMParameterSpec;
 
 final class Seal {
-  private static final byte[] AAD = "com.reqal.session.v1".getBytes(StandardCharsets.UTF_8);
+  private static final byte[] AAD = "com.reqal.manager.v1".getBytes(StandardCharsets.UTF_8);
 
   static byte[] encrypt(SecretKey key, byte[] data) throws Exception {
     Cipher c = Cipher.getInstance("AES/GCM/NoPadding");

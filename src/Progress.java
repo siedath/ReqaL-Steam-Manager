@@ -1,4 +1,4 @@
-package com.reqal.session;
+package com.reqal.manager;
 
 final class Progress {
   final int id, baseline;
@@ -39,11 +39,11 @@ final class Progress {
   }
 
   String delta() {
-    if (current < 0 || baseline < 0) return "Süre verisi bekleniyor";
-    if (current < baseline) return "Steam toplamı değişti";
+    if (current < 0 || baseline < 0) return L.t("Süre verisi bekleniyor", "Waiting for playtime");
+    if (current < baseline) return L.t("Steam toplamı değişti", "Steam total changed");
     int d = current - baseline;
-    if (d == 0) return "Henüz artış görünmüyor";
-    return (d > 0 ? "+" : "") + d + " dk";
+    if (d == 0) return L.t("Henüz artış görünmüyor", "No increase yet");
+    return (d > 0 ? "+" : "") + d + L.t(" dk", " min");
   }
 
   static Wire play(int app) {

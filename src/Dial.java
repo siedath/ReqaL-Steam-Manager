@@ -1,69 +1,62 @@
-package com.reqal.session;
-
+package com.reqal.manager;
 import android.content.Context;
 import android.graphics.*;
 import android.view.View;
 
+/** Original, scalable two-tone controller illustration. */
 final class Dial extends View {
-  private final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
-
+  private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+  private final Path body = new Path();
+  private static final int ink=0xff161717, paper=0xffe6e1d5, orange=0xffff7037;
   Dial(Context c) {
     super(c);
+    body.moveTo(-64,-39); body.lineTo(64,-39);
+    body.cubicTo(92,-39,97,-9,103,34);
+    body.cubicTo(108,68,87,74,70,55);
+    body.lineTo(46,30); body.lineTo(-46,30); body.lineTo(-70,55);
+    body.cubicTo(-87,74,-108,68,-103,34);
+    body.cubicTo(-97,-9,-92,-39,-64,-39); body.close();
   }
-
-  @Override
-  protected void onDraw(Canvas canvas) {
-    super.onDraw(canvas);
-    float w = getWidth(), h = getHeight();
-    pen.setStyle(Paint.Style.FILL);
-    pen.setShader(
-        new LinearGradient(
-            0,
-            0,
-            w,
-            h,
-            new int[] {0xff142336, 0xff153445, 0xff10423f},
-            null,
-            Shader.TileMode.CLAMP));
-    canvas.drawRoundRect(0, 0, w, h, h * .12f, h * .12f, pen);
-    pen.setShader(null);
-    canvas.save();
-    canvas.clipRect(0, 0, w, h);
-    canvas.translate(w * .72f, h * .52f);
-    float r = Math.min(w * .24f, h * .42f);
-    pen.setStrokeCap(Paint.Cap.ROUND);
-    pen.setStyle(Paint.Style.STROKE);
-    for (int i = 0; i < 5; i++) {
-      pen.setStrokeWidth(1.5f);
-      pen.setColor(0x2457edca);
-      canvas.drawCircle(0, 0, r * (1.18f + i * .24f), pen);
+  void rect(Canvas c,float x,float y,float w,float h,float r,int color){
+    p.setColor(color); c.drawRoundRect(x,y,x+w,y+h,r,r,p);
+  }
+  void dot(Canvas c,float x,float y,float r,int color){
+    p.setColor(color); c.drawCircle(x,y,r,p);
+  }
+  protected void onDraw(Canvas c) {
+    float k=Math.min(getWidth()/352f,getHeight()/183f);
+    c.translate(getWidth()/2f,getHeight()/2f); c.scale(k,k);
+    for(int a=-21;a<=21;a++)for(int b=-10;b<=10;b++)
+      dot(c,a*8,b*8,Math.max(.48f,1.4f-.038f*Math.abs(a)),0xff424442);
+    c.rotate(-12);
+    for(int i=-5;i<=5;i++) {
+      float length=156-Math.abs(i*6);
+      rect(c,-length,i*10,length*2,6,0,orange);
     }
-    pen.setStrokeWidth(r * .075f);
-    pen.setColor(0x3042bfaf);
-    canvas.drawCircle(0, 0, r, pen);
-    pen.setColor(0xff62efc5);
-    canvas.drawArc(-r, -r, r, r, -90, 234, false, pen);
-    for (int angle = 0; angle < 60; angle++) {
-      pen.setStrokeWidth(angle % 5 == 0 ? r * .025f : r * .012f);
-      pen.setColor(angle % 5 == 0 ? 0xffd4fff5 : 0x8872bfb5);
-      canvas.drawLine(0, -r * .84f, 0, -r * (angle % 5 == 0 ? .72f : .8f), pen);
-      canvas.rotate(6);
+    c.translate(0,-11);
+    for(int i:new int[]{-1,1}) {
+      rect(c,61*i-21,-45,42,16,7,ink);
+      rect(c,61*i-18,-43,36,9,5,0xff686a67);
     }
-    pen.setColor(0xffecfffb);
-    pen.setStrokeWidth(r * .065f);
-    canvas.drawLine(-r * .32f, -r * .25f, 0, 0, pen);
-    canvas.drawLine(0, 0, r * .46f, -r * .4f, pen);
-    pen.setStyle(Paint.Style.FILL);
-    pen.setColor(0xff62efc5);
-    canvas.drawCircle(0, 0, r * .075f, pen);
-    canvas.restore();
-    pen.setColor(0xff69f2ca);
-    for (int i = 0; i < 14; i++) {
-      float x = w * .085f + i * w * .024f;
-      float dy =
-          (float) (h * (.04 + .11 * Math.pow(Math.sin(i * .86), 2) + .06 * Math.sin(i * .32)));
-      pen.setStrokeWidth(w * .011f);
-      canvas.drawLine(x, h * .53f - dy, x, h * .53f + dy, pen);
+    c.save(); c.translate(0,6); p.setColor(ink); c.drawPath(body,p); c.restore();
+    p.setColor(paper); c.drawPath(body,p);
+    p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(ink);
+    c.drawPath(body,p);p.setStyle(Paint.Style.FILL);
+    dot(c,-62,-5,25,0xffcbc6bc);
+    rect(c,-80,-11,36,12,2,ink); rect(c,-68,-23,12,36,2,ink);
+    dot(c,-62,-5,4,0xff343735);
+    for(int i=0;i<4;i++){
+      float x=62+(i==0?13:i==2?-13:0), y=-5+(i==1?13:i==3?-13:0);
+      dot(c,x,y+1,9,ink); dot(c,x,y-1,7.5f,i<2?orange:0xff414341);
     }
+    for(int i:new int[]{-1,1}){
+      float x=27*i;
+      dot(c,x,16,17,paper); dot(c,x,16,14,ink);
+      dot(c,x,14,11,0xff525451);dot(c,x,14,8,0xff30312f);
+      rect(c,i*17-5,-15,10,4,2,ink);
+      for(int j=0;j<5;j++) rect(c,80*i-7,19+3*j,14,1,0,0xff928d83);
+    }
+    dot(c,0,-14,8,ink);dot(c,0,-14,5,orange);
+    for(int j=-2;j<=2;j++)dot(c,j*3,3,1,ink);
   }
 }

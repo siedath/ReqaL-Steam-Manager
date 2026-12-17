@@ -1,6 +1,6 @@
-package com.reqal.session;
+package com.reqal.manager;
 
-import com.reqal.session.Wire.Fields;
+import com.reqal.manager.Wire.Fields;
 import java.math.BigInteger;
 import java.security.*;
 import java.security.spec.*;

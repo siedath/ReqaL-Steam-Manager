@@ -1,6 +1,6 @@
-package com.reqal.session;
+package com.reqal.manager;
 
-import com.reqal.session.Wire.Fields;
+import com.reqal.manager.Wire.Fields;
 
 final class Presence {
   static final String NO_GAME = "Steam · Çevrimiçi, oyun doğrulanmadı";

@@ -5,9 +5,9 @@ src=Path('src/Session.java').read_text()
 def part(a,b):
  i=src.index(a)
  return src[i:src.index(b,i)]
-code="""package com.reqal.session;
+code="""package com.reqal.manager;
 import java.util.*;
-import com.reqal.session.Wire.Fields;
+import com.reqal.manager.Wire.Fields;
 class Sim {
 static class SystemClock {static long now=5000;static long elapsedRealtime(){return now;}}
 static class WebSocket {void cancel(){}}
@@ -20,6 +20,7 @@ Store data=new Store(); Store state(){return data;}
 static class Worker{
  Map<Runnable,Long> q=new LinkedHashMap<>();
  void postDelayed(Runnable r,long ms){q.put(r,ms);}
+ boolean hasCallbacks(Runnable r){return q.containsKey(r);}
  void removeCallbacks(Runnable r){q.remove(r);}
  void run(long d){for(Runnable r:new ArrayList<>(q.keySet()))if(q.containsKey(r)&&q.get(r)==d){q.remove(r);r.run();}}
 }
@@ -56,6 +57,9 @@ void test(){
   retry("offline");
  }
  check(worker.q.get(reconnect)==60000);
+ networkAvailable(); networkAvailable();
+ check(worker.q.get(reconnect)==1000);worker.run(1000);check(connections==1001);
+ networkAvailable();check(!worker.hasCallbacks(reconnect));
  check(Recovery.restore(data.get("owner"),12,730)==0);
  check(Recovery.restore(data.get("owner"),11,730)==730);
  SystemClock.now+=600000;ready=true;steam=11;ws=new WebSocket();check(games.isEmpty());games=new ArrayList<>();resumeWhenReady();worker.run(30000);check(loads==1);
@@ -68,6 +72,17 @@ void test(){
  play(g);check(progress.seconds(SystemClock.now)==0);
  block(1);block(0);games.clear();worker.run(1800);check(active==null);
  games.add(g);resumeWhenReady();worker.run(1800);check(active==g);
+ long before=progress.seconds(SystemClock.now);
+ for (int minute=1;minute<=7*24*60;minute++) {
+   SystemClock.now+=60000;
+   worker.run(60000);
+   check(active==g && wanted==730 && power && !ended && worker.hasCallbacks(periodic));
+   check(progress.seconds(SystemClock.now)==before+minute*60L);
+ }
+ play(null);worker.run(60000);networkAvailable();
+ check(!power && active==null && wanted==0 && !worker.hasCallbacks(periodic));
+ System.out.println("PASS seven simulated days, network return and explicit stop");
+ play(g);
  disconnect();check(ended && data.get("game")==null);
  check(!Recovery.temporary(5)&&!Recovery.temporary(34)&&!Recovery.temporary(84));
  System.out.println("PASS 1000 retries, account binding, delayed library, block/resume, duplicate callbacks, stop, disconnect, terminal errors");
@@ -79,4 +94,4 @@ with tempfile.TemporaryDirectory() as d:
  p=Path(d)/'Sim.java';p.write_text(code)
  compiler=['javac','-source','8','-target','8'] if os.getenv('REQAL_COMPILER')=='javac' else ['java','-jar','tools/ecj.jar','-1.8']
  subprocess.run(compiler+['-proc:none','-nowarn','-encoding','UTF-8','-cp','classes','-d',d,str(p)],check=True)
- subprocess.run(['java','-cp',d+':classes','com.reqal.session.Sim'],check=True)
+ subprocess.run(['java','-cp',d+':classes','com.reqal.manager.Sim'],check=True)

@@ -1,4 +1,4 @@
-package com.reqal.session;
+package com.reqal.manager;
 
 import android.app.*;
 import android.content.*;
@@ -16,17 +16,19 @@ final class LibraryView {
   final Session s;
   final SharedPreferences prefs;
   final ArrayList<Session.Game> shown = new ArrayList<>();
-  final ListView list;
+  final GridView list;
+  final ImageButton mode;
+  boolean tiles;
   final BaseAdapter adapter;
   final TextView status, count, all, favs, sort, empty, action, gameTitle, time, delta;
   final LinearLayout bar, bannerText;
   final LinearLayout sessionBar;
   final EditText search;
-  final int mint = 0xff60efc3,
-      white = 0xfff4f7fb,
-      gray = 0xff9aaec1,
-      dark = 0xff0a111c,
-      surface = 0xff152131;
+  final int mint = 0xffff8956,
+      white = 0xfff6f4ee,
+      gray = 0xffb8b8b2,
+      dark = 0xff111212,
+      surface = 0xff212221;
   int order;
   boolean favorites;
   Progress previous;
@@ -62,7 +64,7 @@ final class LibraryView {
 
   GradientDrawable bg(int color, int radius) {
     GradientDrawable d = m.shape(color);
-    d.setCornerRadius(dp(radius));
+    d.setCornerRadius(dp(Math.min(radius,8)));
     return d;
   }
 
@@ -92,32 +94,37 @@ final class LibraryView {
       }
     String sync =
         s.lastSync == 0
-            ? "Bekleniyor"
+            ? L.t("Bekleniyor", "Pending")
             : new java.text.SimpleDateFormat("dd.MM HH:mm", Locale.US).format(new Date(s.lastSync));
     Progress p = s.progress;
     String previous =
         p == null
             ? ""
             : "\n\n"
-                + (p.stop < 0 ? "Aktif" : "Son")
-                + " oturum · "
+                + (p.stop < 0 ? L.t("Aktif", "Active") : L.t("Son", "Last"))
+                + L.t(" oturum · ", " session · ")
                 + p.name
-                + "\nTelefon · "
+                + L.t("\nTelefon · ", "\nPhone · ")
                 + m.clock(p)
                 + "\nSteam · "
                 + p.delta();
     return snapshot.size()
-        + " oyun · "
+        + L.t(" oyun · ", " games · ")
         + played
-        + " oynandı\n"
+        + L.t(" oynandı\n", " played\n")
         + (known == 0
-            ? "Süre bekleniyor"
-            : NumberFormat.getIntegerInstance(new Locale("tr", "TR")).format(minutes / 60)
-                + " sa "
+            ? L.t("Süre bekleniyor", "Waiting for playtime")
+            : NumberFormat.getIntegerInstance(L.en ? Locale.US : new Locale("tr", "TR"))
+                    .format(minutes / 60)
+                + L.t(" sa ", " h ")
                 + minutes % 60
-                + " dk toplam")
-        + (known < snapshot.size() ? "\n" + (snapshot.size() - known) + " oyunda süre eksik" : "")
-        + "\nSon eşitleme · "
+                + L.t(" dk toplam", " min total"))
+        + (known < snapshot.size()
+            ? "\n"
+                + (snapshot.size() - known)
+                + L.t(" oyunda süre eksik", " games missing playtime")
+            : "")
+        + L.t("\nSon eşitleme · ", "\nLast sync · ")
         + sync
         + previous;
   }
@@ -125,23 +132,27 @@ final class LibraryView {
   void account() {
     String state =
         s.saved
-            ? "Beni hatırla açık · Bu cihazda"
-            : s.saveError ? "Oturum kaydedilemedi" : "Yalnızca bu oturum";
+            ? L.t("Beni hatırla açık · Bu cihazda", "Remember me is on for this device")
+            : s.saveError
+                ? L.t("Oturum kaydedilemedi", "Could not save session")
+                : L.t("Yalnızca bu oturum", "This session only");
     new AlertDialog.Builder(m)
-        .setTitle("Hesabım")
+        .setTitle(L.t("Hesabım", "My account"))
         .setMessage(
             s.user
                 + "\n"
                 + state
                 + "\n\n"
                 + summary()
-                + "\n\nSon bağlantı olayları\n"
-                + s.reason()
+                + L.t("\n\nSon bağlantı olayları\n", "\n\nRecent connection events\n")
+                + L.status(s.reason())
                 + "\n\n"
-                + "Durdur, oyun bildirimini sonlandırır. Çıkış yap, kayıtlı oturumu bu cihazdan"
-                + " siler.")
+                + L.t(
+                    "Durdur, oyun bildirimini sonlandırır. Çıkış yap, kayıtlı oturumu bu cihazdan",
+                    "Stop ends game reporting. Signing out removes the saved session")
+                + L.t(" siler.", " from this device."))
         .setNeutralButton(
-            "Pil ayarları",
+            L.t("Pil ayarları", "Battery settings"),
             (d, w) -> {
               try {
                 m.startActivity(
@@ -149,20 +160,27 @@ final class LibraryView {
                         android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         android.net.Uri.parse("package:" + m.getPackageName())));
               } catch (ActivityNotFoundException e) {
-                Toast.makeText(m, "Ayarlar → Uygulamalar → ReqaL → Pil", Toast.LENGTH_LONG).show();
+                Toast.makeText(
+                        m,
+                        L.t(
+                            "Ayarlar → Uygulamalar → ReqaL Steam Manager → Pil",
+                            "Settings → Apps → ReqaL Steam Manager → Battery"),
+                        Toast.LENGTH_LONG)
+                    .show();
               }
             })
-        .setNegativeButton("Kapat", null)
-        .setPositiveButton("Çıkış yap", (d, w) -> m.logout(s))
+        .setNegativeButton(L.t("Kapat", "Close"), null)
+        .setPositiveButton(L.t("Çıkış yap", "Sign out"), (d, w) -> m.logout(s))
         .show();
   }
 
   String duration(Session.Game g) {
-    if (g.minutes < 0) return "Süre bilgisi yok";
-    return NumberFormat.getIntegerInstance(new Locale("tr", "TR")).format(g.minutes / 60)
-        + " sa "
+    if (g.minutes < 0) return L.t("Süre bilgisi yok", "Playtime unavailable");
+    return NumberFormat.getIntegerInstance(L.en ? Locale.US : new Locale("tr", "TR"))
+            .format(g.minutes / 60)
+        + L.t(" sa ", " h ")
         + g.minutes % 60
-        + " dk";
+        + L.t(" dk", " min");
   }
 
   boolean pinned(Session.Game g) {
@@ -176,33 +194,48 @@ final class LibraryView {
 
   void choose(Session.Game g) {
     if (s.active != null || s.wanted != 0 || s.blocked) {
-      Toast.makeText(m, s.blocked ? "Başka cihazda oyun açık." : "Önce mevcut oyunu durdur.", 0)
+      Toast.makeText(
+              m,
+              s.blocked
+                  ? L.t("Başka cihazda oyun açık.", "A game is open on another device.")
+                  : L.t("Önce mevcut oyunu durdur.", "Stop the current game first."),
+              0)
           .show();
       return;
     }
     LinearLayout content = col();
-    pad(content, 20, 12);
+    pad(content, 20, 18);
     ImageView image = new ImageView(m);
     clip(image, 14);
     Artwork.attach(image, g);
     content.addView(image, -1, dp(125));
     add(content, text(g.name, 21, white, true), 14);
-    add(content, text(duration(g) + "  ·  Steam toplamı", 14, mint, true), 4);
+    add(
+        content,
+        text(duration(g) + L.t("  ·  Steam toplamı", "  ·  Steam total"), 14, mint, true),
+        4);
     add(
         content,
         text(
-            "Başlatınca Steam durumun çevrimiçi olabilir. Yapay oyun süresi Steam kurallarına"
-                + " aykırıdır ve hesabın kısıtlanabilir.",
+            L.t(
+                    "Başlatınca Steam durumun çevrimiçi olabilir. Yapay oyun süresi Steam"
+                        + " kurallarına",
+                    "Starting may show you as online. Artificial playtime violates Steam rules")
+                + L.t(
+                    " aykırıdır ve hesabın kısıtlanabilir.",
+                    " and may lead to account restrictions."),
             14,
             gray,
             false),
         14);
+    ScrollView sheet = new ScrollView(m);
+    sheet.addView(content);
     AlertDialog dialog =
         new AlertDialog.Builder(m)
-            .setView(content)
-            .setNegativeButton("Vazgeç", null)
+            .setView(sheet)
+            .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
             .setPositiveButton(
-                "Başlat",
+                L.t("Başlat", "Start"),
                 (d, w) -> {
                   search.setText("");
                   search.clearFocus();
@@ -225,6 +258,7 @@ final class LibraryView {
     m = activity;
     s = session;
     prefs = m.getSharedPreferences("shelf" + s.steam, 0);
+    favorites = m.favTab;
     order = Math.max(0, Math.min(2, prefs.getInt("order", 2)));
     m.root.removeAllViews();
     LinearLayout top = row();
@@ -234,7 +268,11 @@ final class LibraryView {
     top.addView(mark, dp(38), dp(38));
     TextView logo = text("  ReqaL", 22, white, true);
     logo.setLetterSpacing(-.04f);
-    top.addView(logo, grow());
+    logo.setSingleLine();
+    logo.setAutoSizeTextTypeUniformWithConfiguration(
+        12, 22, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+    top.addView(logo, new LinearLayout.LayoutParams(0, dp(44), 1));
+    top.addView(m.language());
     TextView refresh =
         tap(
             "↻",
@@ -245,30 +283,34 @@ final class LibraryView {
                       s.checkPresence();
                       s.load();
                     }));
-    refresh.setContentDescription("Yenile");
+    pad(refresh, 0, 0);
+    refresh.setContentDescription(L.t("Yenile", "Refresh"));
     top.addView(refresh, dp(46), dp(44));
     TextView user =
         tap(
-            s.user.isEmpty() ? "Hesap" : s.user.substring(0, 1).toUpperCase(Locale.ROOT),
+            s.user.isEmpty()
+                ? L.t("Hesap", "Account")
+                : s.user.substring(0, 1).toUpperCase(Locale.ROOT),
             16,
             this::account);
-    user.setBackground(bg(0xff183e39, 25));
+    user.setBackground(bg(0xff313230, 25));
     user.setTextColor(mint);
-    user.setContentDescription("Hesap ve çıkış");
+    user.setContentDescription(L.t("Hesap ve çıkış", "Account and sign out"));
     pad(user, 0, 0);
     top.addView(user, dp(40), dp(40));
     add(m.root, top, 0);
     status = text("", 13, mint, false);
     status.setSingleLine();
+    status.setTextColor(0xffb8b8b2);
     status.setEllipsize(TextUtils.TruncateAt.END);
     add(m.root, status, 5);
     sessionBar = row();
     sessionBar.setVisibility(View.GONE);
-    sessionBar.setBackground(bg(surface, 14));
+    sessionBar.setBackground(m.shape(0xff272725));
     pad(sessionBar, 12, 8);
     bannerText = col();
     gameTitle = text("", 15, white, true);
-    time = text("", 14, mint, true);
+    time = text("", 18, mint, true);
     time.setTypeface(Typeface.MONOSPACE);
     delta = text("", 12, gray, false);
     for (TextView t : new TextView[] {gameTitle, time, delta}) {
@@ -277,13 +319,14 @@ final class LibraryView {
       add(bannerText, t, 1);
     }
     sessionBar.addView(bannerText, grow());
-    action = tap("Durdur", 14, () -> s.worker.post(() -> s.play(null)));
-    action.setBackground(bg(0xfffbddd7, 12));
+    action = tap(L.t("Durdur", "Stop"), 14, () -> s.worker.post(() -> s.play(null)));
+    action.setBackground(bg(0xffffbba6, 12));
     action.setTextColor(dark);
     sessionBar.addView(action, dp(78), dp(44));
     add(m.root, sessionBar, 8);
     bar = row();
-    TextView heading = text("Kütüphane", 21, white, true);
+    TextView heading = text(L.t("Kütüphane", "Library"), 23, white, true);
+    heading.setLetterSpacing(-.035f);
     bar.addView(heading);
     count = text("", 14, gray, false);
     bar.addView(count, grow());
@@ -291,8 +334,13 @@ final class LibraryView {
     sort.setTextColor(mint);
     bar.addView(sort);
     add(m.root, bar, 10);
-    search = m.field("Oyun, kısaltma veya AppID ara", false);
+    search =
+        m.field(L.t("Oyun adı veya AppID", "Game name or AppID"), false);
     search.setTextSize(15);
+    android.graphics.drawable.Drawable magnifier = m.getDrawable(R.drawable.find);
+    magnifier.setBounds(0, 0, dp(19), dp(19));
+    search.setCompoundDrawables(magnifier, null, null, null);
+    search.setCompoundDrawablePadding(dp(10));
     pad(search, 13, 10);
     search.setBackground(bg(surface, 12));
     search.setSingleLine();
@@ -300,13 +348,21 @@ final class LibraryView {
     search.setText(m.query);
     add(m.root, search, 5);
     LinearLayout chips = row();
-    all = tap("Tümü", 14, () -> tab(false));
-    favs = tap("★  Favoriler", 14, () -> tab(true));
-    chips.addView(all);
-    chips.addView(favs);
-    add(m.root, chips, 6);
-    list = new ListView(m);
-    list.setDivider(null);
+    all = tap(L.t("Tümü", "All"), 14, () -> tab(false));
+    favs = tap(L.t("Favoriler", "Favorites"), 14, () -> tab(true));
+    chips.addView(all, grow());
+    chips.addView(favs, grow());
+    mode = new ImageButton(m);
+    mode.setBackground(m.shape(0xff212221));
+    mode.setScaleType(ImageView.ScaleType.CENTER);
+    chips.addView(mode, dp(44), dp(44));
+    add(m.root, chips, 7);
+    list = new GridView(m);
+    list.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+    list.setGravity(Gravity.TOP | Gravity.START);
+    tiles = prefs.getBoolean("covers", false);
+    layoutMode();
+    mode.setOnClickListener(btn -> switchMode());
     list.setVerticalScrollBarEnabled(false);
     list.setClipToPadding(false);
     list.setPadding(0, 0, 0, dp(24));
@@ -333,12 +389,14 @@ final class LibraryView {
           }
 
           public View getView(int i, View recycled, ViewGroup parent) {
-            Line line = recycled == null ? new Line() : (Line) recycled.getTag();
+            Line line = recycled == null ? null : (Line) recycled.getTag();
+            if (line == null || line.card != tiles) line = new Line();
             line.bind(getItem(i));
             return line.view;
           }
         };
     list.setAdapter(adapter);
+    list.setSelector(m.shape(0x22ff804a));
     list.setEmptyView(empty);
     list.setOnItemClickListener((p, v, i, id) -> choose(shown.get(i)));
     search.addTextChangedListener(
@@ -373,22 +431,51 @@ final class LibraryView {
     int height = m.root.getHeight() - m.root.getPaddingBottom() - m.root.getPaddingTop();
     boolean small = height > 0 && height < dp(445);
     boolean hide = (s.active == null && s.wanted == 0) || search.hasFocus() || small;
+    bar.setVisibility(search.hasFocus() && small ? View.GONE : View.VISIBLE);
     sessionBar.setVisibility(hide ? View.GONE : View.VISIBLE);
     Session.Game active = s.active;
     if (hide && (active != null || s.wanted != 0)) {
       status.setText(
-          "■  Durdur   ·   "
+          L.t("■  Durdur   ·   ", "■  Stop   ·   ")
               + (active == null
-                  ? (s.blocked ? "Diğer cihaz bekleniyor" : "Oyun beklemede")
+                  ? (s.blocked
+                      ? L.t("Diğer cihaz bekleniyor", "Waiting for other device")
+                      : L.t("Oyun beklemede", "Session paused"))
                   : active.name));
       status.setOnClickListener(v -> s.worker.post(() -> s.play(null)));
     } else {
       status.setOnClickListener(null);
-      status.setText("●   " + (s.saveError ? "Oturum kaydedilemedi" : s.status));
+      status.setText(
+          "●   "
+              + (s.saveError
+                  ? L.t("Oturum kaydedilemedi", "Could not save session")
+                  : L.status(s.status)));
     }
   }
 
+  void layoutMode() {
+    int width = m.getResources().getConfiguration().screenWidthDp;
+    int cols = Math.max(2, Math.min(5, (width - 28) / 170));
+    list.setNumColumns(tiles ? cols : 1);
+    list.setHorizontalSpacing(tiles ? dp(10) : 0);
+    list.setVerticalSpacing(tiles ? dp(12) : 1);
+    list.setPadding(0, dp(10), 0, dp(24));
+    mode.setImageResource(tiles ? R.drawable.rows : R.drawable.tiles);
+    mode.setContentDescription(
+        tiles ? L.t("Liste görünümü", "List view") : L.t("Kapak görünümü", "Cover view"));
+  }
+
+  void switchMode() {
+    int position = Math.max(0, list.getFirstVisiblePosition());
+    tiles = !tiles;
+    prefs.edit().putBoolean("covers", tiles).apply();
+    layoutMode();
+    list.setAdapter(adapter);
+    list.setSelection(position);
+  }
+
   class Line {
+    final boolean card = tiles;
     LinearLayout view = row(), labels = col();
     ImageView cover = new ImageView(m);
     TextView name = text("", 15, white, true),
@@ -397,9 +484,33 @@ final class LibraryView {
 
     Line() {
       view.setTag(this);
-      pad(view, 0, 5);
+      if (card) {
+        view.setOrientation(LinearLayout.VERTICAL);
+        view.setBackground(m.shape(surface));
+        pad(view, 5, 5);
+        clip(cover, 12);
+        int width = m.getResources().getConfiguration().screenWidthDp;
+        int cols = Math.max(2, Math.min(5, (width - 28) / 170));
+        view.addView(cover, -1, dp(Math.max(64, (int) (((width - 40) / cols - 15) * .467))));
+        name.setLines(2);
+        name.setTextSize(14);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        pad(name, 6, 0);
+        add(view, name, 8);
+        LinearLayout info = row();
+        hours.setTextSize(12);
+        pad(hours, 6, 0);
+        hours.setMaxLines(2);
+        info.addView(hours, grow());
+        star.setFocusable(false);
+        pad(star, 0, 0);
+        info.addView(star, dp(44), dp(44));
+        add(view, info, 1);
+        return;
+      }
+      pad(view, 6, 10);
       clip(cover, 10);
-      view.addView(cover, dp(38), dp(38));
+      view.addView(cover, dp(44), dp(44));
       name.setMaxLines(2);
       name.setEllipsize(TextUtils.TruncateAt.END);
       labels.setPadding(dp(12), 0, 0, 0);
@@ -418,24 +529,32 @@ final class LibraryView {
       name.setTextColor(now ? mint : white);
       hours.setText(duration(g));
       star.setText(pinned(g) ? "★" : "☆");
-      star.setTextColor(pinned(g) ? 0xffffce74 : gray);
-      star.setContentDescription(g.name + (pinned(g) ? " favorilerden çıkar" : " favorilere ekle"));
+      star.setTextColor(pinned(g) ? 0xffffcd83 : 0xff838580);
+      star.setContentDescription(
+          g.name
+              + (pinned(g)
+                  ? L.t(" favorilerden çıkar", ", remove from favorites")
+                  : L.t(" favorilere ekle", ", add to favorites")));
       star.setOnClickListener(v -> toggle(g));
-      Artwork.icon(cover, g);
+      if (card) Artwork.attach(cover, g);
+      else Artwork.icon(cover, g);
     }
   }
 
   void tab(boolean fav) {
     favorites = fav;
+    m.favTab = fav;
     filter();
     list.setSelection(0);
   }
 
-  String[] orders = {"En çok oynanan", "Son oynanan", "A – Z"};
+  String[] orders = {
+    L.t("En çok oynanan", "Most played"), L.t("Son oynanan", "Recently played"), "A – Z"
+  };
 
   void sortMenu() {
     new AlertDialog.Builder(m)
-        .setTitle("Sıralama")
+        .setTitle(L.t("Sıralama", "Sort by"))
         .setSingleChoiceItems(
             orders,
             order,
@@ -460,22 +579,24 @@ final class LibraryView {
     }
     if (order == 1) shown.sort((a, b) -> Long.compare(b.recent, a.recent));
     if (order == 2) shown.sort((a, b) -> a.searchKey.compareTo(b.searchKey));
-    sort.setText("Sırala  ⌄");
-    sort.setContentDescription("Sırala, " + orders[order]);
+    sort.setText(L.t("Sırala  ⌄", "Sort  ⌄"));
+    sort.setContentDescription(L.t("Sırala, ", "Sort, ") + orders[order]);
     count.setText("  " + shown.size());
-    all.setBackground(bg(favorites ? 0 : 0xff163832, 12));
-    favs.setBackground(bg(favorites ? 0xff163832 : 0, 12));
+    all.setBackground(bg(favorites ? 0 : 0xff39271e, 12));
+    favs.setBackground(bg(favorites ? 0xff39271e : 0, 12));
     all.setSelected(!favorites);
     favs.setSelected(favorites);
     all.setTextColor(favorites ? gray : mint);
     favs.setTextColor(favorites ? mint : gray);
-    favs.setText("★  Favoriler  " + pins);
+    favs.setText(L.t("Favoriler  ", "Favorites  ") + pins);
     empty.setText(
         s.loading
-            ? "Oyunlar yükleniyor…"
+            ? L.t("Oyunlar yükleniyor…", "Loading games…")
             : favorites && pins == 0
-                ? "Bir oyunun yıldızına dokunarak favorilere ekle."
-                : "Oyun bulunamadı.");
+                ? L.t(
+                    "Bir oyunun yıldızına dokunarak favorilere ekle.",
+                    "Tap the star next to a game to save it here.")
+                : L.t("Oyun bulunamadı.", "No games found."));
     adapter.notifyDataSetChanged();
     resize();
   }
@@ -487,7 +608,7 @@ final class LibraryView {
     int target = s.wanted;
     m.timer = null;
     if (active != null || target != 0) {
-      String title = active == null ? "Oyun beklemede" : active.name;
+      String title = active == null ? L.t("Oyun beklemede", "Session paused") : active.name;
       if (active == null)
         for (Session.Game game : games)
           if (game.id == target) {
@@ -496,7 +617,12 @@ final class LibraryView {
           }
       gameTitle.setText(title);
       boolean timed = active != null && p != null && p.id == active.id;
-      time.setText(timed ? m.clock(p) : s.blocked ? "Diğer cihaz bekleniyor" : "Bağlanıyor…");
+      time.setText(
+          timed
+              ? m.clock(p)
+              : s.blocked
+                  ? L.t("Diğer cihaz bekleniyor", "Waiting for other device")
+                  : L.t("Bağlanıyor…", "Connecting…"));
       delta.setVisibility(timed ? View.VISIBLE : View.GONE);
       if (timed) {
         delta.setText("Steam · " + p.delta());

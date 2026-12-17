@@ -1,9 +1,9 @@
-package com.reqal.session;
+package com.reqal.manager;
 
 import android.app.*;
 import android.content.*;
 import android.os.*;
-import com.reqal.session.Wire.Fields;
+import com.reqal.manager.Wire.Fields;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import okhttp3.*;
@@ -209,7 +209,7 @@ public class Session extends Service {
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle("ReqaL Steam Manager")
-            .setContentText(s)
+            .setContentText(L.status(s))
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
             .setOngoing(true);
@@ -221,11 +221,13 @@ public class Session extends Service {
               new Intent(this, Session.class).setAction("pauseGame"),
               PendingIntent.FLAG_IMMUTABLE);
       note.addAction(
-          new Notification.Action.Builder(android.R.drawable.ic_media_pause, "Oyunu durdur", pause)
+          new Notification.Action.Builder(
+                  android.R.drawable.ic_media_pause, L.t("Oyunu durdur", "Stop game"), pause)
               .build());
     }
     return note.addAction(
-            new Notification.Action.Builder(android.R.drawable.ic_delete, "Bağlantıyı kes", stop)
+            new Notification.Action.Builder(
+                    android.R.drawable.ic_delete, L.t("Bağlantıyı kes", "Disconnect"), stop)
                 .build())
         .build();
   }
@@ -246,6 +248,9 @@ public class Session extends Service {
   }
 
   public int onStartCommand(Intent i, int flags, int start) {
+    L.en =
+        getSharedPreferences("preferences", 0)
+            .getBoolean("en", !Locale.getDefault().getLanguage().equals("tr"));
     if (i != null && "pauseGame".equals(i.getAction())) {
       if (worker != null) {
         worker.post(() -> play(null));
@@ -281,6 +286,7 @@ public class Session extends Service {
     thread = new HandlerThread("steam");
     thread.start();
     worker = new Handler(thread.getLooper());
+    watchNetwork();
     show("Steam sunucuları aranıyor…");
     worker.post(
         () -> {
@@ -388,6 +394,15 @@ public class Session extends Service {
         if (!ended && ws == null && !ready) connect();
       };
 
+  void networkAvailable() {
+    // Never start a session or interrupt a healthy socket from a connectivity event.
+    if (!ended && !ready && ws == null && wanted > 0 && !ticket.isEmpty()
+        && worker.hasCallbacks(reconnect)) {
+      worker.removeCallbacks(reconnect);
+      worker.postDelayed(reconnect, 1000);
+    }
+  }
+
   void restoreLogin() {
     show("Steam oturumu açılıyor…");
     send(
@@ -408,6 +423,22 @@ public class Session extends Service {
   private volatile Call directory;
   private final OkHttpClient discovery =
       http.newBuilder().callTimeout(12, TimeUnit.SECONDS).build();
+
+  private android.net.ConnectivityManager.NetworkCallback networks;
+
+  private void watchNetwork() {
+    networks = new android.net.ConnectivityManager.NetworkCallback() {
+      @Override public void onAvailable(android.net.Network network) {
+        networkAvailable();
+      }
+    };
+    try {
+      getSystemService(android.net.ConnectivityManager.class)
+          .registerDefaultNetworkCallback(networks, worker);
+    } catch (RuntimeException unavailable) {
+      networks = null; // Timed retries remain available.
+    }
+  }
 
   void cancelDirectory() {
     Call c = directory;
@@ -692,6 +723,10 @@ public class Session extends Service {
         end("Hesap doğrulanamadı.");
         return;
       }
+      if (steam <= 0) {
+        end("Hesap doğrulanamadı.");
+        return;
+      }
       expected = steam;
       if (remember && !saved) {
         try {
@@ -957,6 +992,12 @@ public class Session extends Service {
 
   public void onDestroy() {
     ended = true;
+    if (networks != null) {
+      try {
+        getSystemService(android.net.ConnectivityManager.class).unregisterNetworkCallback(networks);
+      } catch (RuntimeException ignored) {}
+      networks = null;
+    }
     cancelDirectory();
     awake(false);
     if (ws != null) ws.close(1000, null);

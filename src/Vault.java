@@ -1,4 +1,4 @@
-package com.reqal.session;
+package com.reqal.manager;
 
 import android.content.*;
 import android.security.keystore.*;

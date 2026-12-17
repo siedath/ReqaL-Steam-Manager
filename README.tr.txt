@@ -1,7 +1,11 @@
-ReqaL Steam Manager 0.8.0 • Android 10 ve sonrası • Bağımsız uygulama
+ReqaL Steam Manager 0.9.0 • Android 10 ve sonrası • Bağımsız uygulama
+
+Bu sürüm ayrı kurulur. Eski uygulamadaki bağlantıyı kesip yeni uygulamada tekrar giriş yap. Favoriler otomatik taşınmaz.
+Günlük süre sınırı ve ücretli üyelik yoktur. TR / EN ile dili değiştirebilirsin.
+Ağ geri döndüğünde bekleyen oyun için bağlantı yeniden denenir. Kesintisiz çalışma garantisi yoktur.
 
 İlk giriş
-Steam’e bağlan düğmesine dokun, Steam hesap adını ve parolanı gir. Kendi telefonunda Beni hatırla seçili kalsın. Paylaşılan bir cihazda bu seçeneği kapat. Steam Guard ile yalnızca kendi başlattığın ReqaL Android isteğini onayla. Kimseyle kodunu veya şifreni paylaşma.
+Steam ile giriş yap düğmesine dokun, Steam hesap adını ve parolanı gir. Kendi telefonunda Beni hatırla seçili kalsın. Paylaşılan bir cihazda bu seçeneği kapat. Steam Guard ile yalnızca kendi başlattığın ReqaL Android isteğini onayla. Kimseyle kodunu veya şifreni paylaşma.
 
 Hesap ve bağlantı
 • Beni hatırla seçildiğinde Steam hesap adı, SteamID ve yeniden giriş anahtarı Android Keystore anahtarı kullanılarak AES-256-GCM ile şifrelenir. Şifre ile doğrulama kodu diske yazılmaz.
@@ -15,7 +19,7 @@ Hesap ve bağlantı
 
 Kütüphane
 • CS2, ETS2 veya oyun kimliğiyle arama yapabilirsin. Hesabım ekranında toplam saatler, son eşitleme ve son oturum görünür. Bildirimdeki Oyunu durdur düğmesi hesabı açık tutar.
-• Açılışta tüm oyunlar küçük simgelerle listelenir. Kayıtlı sıralama yoksa A – Z kullanılır. Büyük kapak yalnızca oyun seçildiğinde açılır.
+• Açılışta tüm oyunlar küçük simgelerle listelenir. Kayıtlı sıralama yoksa A – Z kullanılır. Liste ve kapak görünümü arasında geçiş yapabilirsin. Tercihin her hesap için ayrı kaydedilir.
 • Kapaklar Steam görsel sunucularından yüklenir. Oyun kimliğiyle istenen kapaklarda oturum bilgisi kullanılmaz. Bulunamayan kapak için simge veya ReqaL logosu görünür.
 • Yıldız ile favorilerini seç. Sıralama ve favoriler Steam hesabına göre cihazda tutulur. Çıkış yapınca bu tercihler ile kapak önbelleği kalır. Uygulama verilerini temizlemek bunları da siler.
 • Kütüphanede sağ üstteki yenile düğmesi oyun durumunu ve süreleri sorgular. Yerel sayaç ve Steam’in kaydettiği süre ayrı gösterilir. Steam farkı, Steam’in döndürdüğü oyun süresi toplamındaki değişikliktir ve gecikebilir. Oyun kimliğinin eşleşmesi süre artışını garanti etmez.
@@ -29,10 +33,10 @@ openssl rand -hex 28 > pass
 keytool -genkeypair -alias reqal -keyalg RSA -keysize 3072 -validity 10000 -keystore signer.p12 -storepass:file pass -dname "CN=Local Build"
 bash verify.sh
 java -jar tools/ecj.jar -nowarn -proc:none -1.8 -cp classes -d tests tests/Check.java
-java -cp 'tests:classes:lib/*' com.reqal.session.Check
+java -cp 'tests:classes:lib/*' com.reqal.manager.Check
 Offline tests exercise message framing, parsing and authentication with generated test keys. This build has not been tested on a live Steam account.
 Optional 20-minute local JVM test with synthetic data (no Steam credentials required):
 java -jar tools/ecj.jar -nowarn -proc:none -1.8 -cp classes -d tests tests/Soak.java
-java -cp 'tests:classes:lib/*' com.reqal.session.Soak
+java -cp 'tests:classes:lib/*' com.reqal.manager.Soak
 
 Offline recovery simulation after build (Python 3): python3 tests/reconnect.py

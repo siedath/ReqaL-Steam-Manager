@@ -1,4 +1,4 @@
-package com.reqal.session;
+package com.reqal.manager;
 
 import android.app.*;
 import android.content.*;
@@ -10,29 +10,37 @@ import android.widget.*;
 import java.util.*;
 
 public class Main extends Activity {
-  final int bg = 0xff0b111c,
-      panel = 0xff172332,
-      ink = 0xfff0f6ff,
-      muted = 0xffa8bbcd,
-      mint = 0xff63ebc2;
+  final int bg = 0xff111212,
+      panel = 0xff212221,
+      ink = 0xfff6f4ee,
+      muted = 0xffb8b8b2,
+      mint = 0xffff8956;
   LinearLayout root;
   LibraryView library;
   boolean autoTried;
   boolean checked = true;
+  boolean favTab;
 
   void logout(Session s) {
     new AlertDialog.Builder(this)
-        .setTitle("Çıkış yapılsın mı?")
-        .setMessage("Bu cihazdaki kayıtlı giriş silinecek ve oyun oturumu duracak.")
-        .setNegativeButton("Vazgeç", null)
+        .setTitle(L.t("Çıkış yapılsın mı?", "Sign out?"))
+        .setMessage(
+            L.t(
+                "Bu cihazdaki kayıtlı giriş silinecek ve oyun oturumu duracak.",
+                "This stops the current session and removes the saved sign-in from this device."))
+        .setNegativeButton(L.t("Vazgeç", "Cancel"), null)
         .setPositiveButton(
-            "Çıkış yap",
+            L.t("Çıkış yap", "Sign out"),
             (d, w) -> {
               query = "";
+              favTab = false;
               autoTried = true;
               if (s != null && !s.ended) s.worker.post(s::signOut);
               else {
-                Session.last = Vault.erase(this) ? "Oturum silindi." : "Oturum silinemedi.";
+                Session.last =
+                    Vault.erase(this)
+                        ? L.t("Oturum silindi.", "Saved session removed.")
+                        : L.t("Oturum silinemedi.", "Could not remove the saved session.");
                 draw();
               }
             })
@@ -44,12 +52,37 @@ public class Main extends Activity {
   Handler h = new Handler(Looper.getMainLooper());
   Runnable refresh = this::draw;
 
-  boolean en() {
-    return !Locale.getDefault().getLanguage().equals("tr");
+  TextView language() {
+    android.text.SpannableString flags = new android.text.SpannableString("TR    EN");
+    int begin = L.en ? 6 : 0;
+    flags.setSpan(new android.text.style.ForegroundColorSpan(mint), begin, begin + 2, 0);
+    TextView switcher = label("", 13, 0xffb8b8b2, true);
+    switcher.setText(flags);
+    switcher.setContentDescription(L.en ? "Switch to Turkish" : "İngilizceye geç");
+    switcher.setGravity(Gravity.CENTER);
+    switcher.setLetterSpacing(.055f);
+    switcher.setPadding(dp(8), 0, dp(6), 0);
+    switcher.setMinHeight(dp(42));
+    switcher.setMinHeight(dp(48));
+    switcher.setOnClickListener(
+        v -> {
+          L.en = !L.en;
+          getSharedPreferences("preferences", 0).edit().putBoolean("en", L.en).apply();
+          clearLibrary();
+          draw();
+        });
+    return switcher;
+  }
+
+  GradientDrawable gradient(int a, int b, int radius) {
+    GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {a, b});
+    g.setCornerRadius(dp(radius));
+    g.setStroke(dp(1), 0x22ffffff);
+    return g;
   }
 
   String t(String tr, String en) {
-    return en() ? en : tr;
+    return L.en ? en : tr;
   }
 
   int dp(int x) {
@@ -58,8 +91,9 @@ public class Main extends Activity {
 
   GradientDrawable shape(int c) {
     GradientDrawable d = new GradientDrawable();
-    d.setCornerRadius(dp(16));
+    d.setCornerRadius(dp(7));
     d.setColor(c);
+    if (c != 0) d.setStroke(dp(1), 0x13ffffff);
     return d;
   }
 
@@ -80,6 +114,7 @@ public class Main extends Activity {
     TextView v = new TextView(this);
     v.setText(s);
     v.setTextColor(c);
+    if (size >= 20) v.setLetterSpacing(-.028f);
     v.setTextSize(size);
     v.setTypeface(Typeface.create("sans-serif", bold ? 1 : 0));
     v.setLineSpacing(dp(2), 1);
@@ -87,8 +122,12 @@ public class Main extends Activity {
   }
 
   TextView btn(String s, boolean main, Runnable action) {
-    TextView v = label(s, 15, main ? bg : mint, true);
-    v.setBackground(shape(main ? mint : panel));
+    TextView v = label(s, 15, main ? bg : ink, true);
+    android.graphics.drawable.Drawable fill = shape(main ? 0xffff804a : panel);
+    v.setBackground(
+        new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x28ffffff), fill, null));
+    v.setMinHeight(dp(52));
     v.setGravity(Gravity.CENTER);
     v.setPadding(dp(10), dp(15), dp(10), dp(15));
     v.setOnClickListener(x -> action.run());
@@ -97,6 +136,11 @@ public class Main extends Activity {
 
   public void onCreate(Bundle b) {
     super.onCreate(b);
+    L.en =
+        getSharedPreferences("preferences", 0)
+            .getBoolean("en", !Locale.getDefault().getLanguage().equals("tr"));
+    getWindow().setStatusBarColor(bg);
+    getWindow().setNavigationBarColor(bg);
     root = box(false);
     root.setGravity(Gravity.TOP);
     root.setBackgroundColor(bg);
@@ -105,7 +149,7 @@ public class Main extends Activity {
         (v, w) -> {
           v.setPadding(
               dp(20) + w.getSystemWindowInsetLeft(),
-              dp(18) + w.getSystemWindowInsetTop(),
+              dp(12) + w.getSystemWindowInsetTop(),
               dp(20) + w.getSystemWindowInsetRight(),
               dp(12) + w.getSystemWindowInsetBottom());
           return w;
@@ -161,6 +205,8 @@ public class Main extends Activity {
   EditText field(String hint, boolean password) {
     EditText v = new EditText(this);
     v.setHint(hint);
+    v.setTextSize(16);
+    v.setMinHeight(dp(48));
     v.setTextColor(ink);
     v.setHintTextColor(muted);
     v.setBackground(shape(panel));
@@ -206,81 +252,96 @@ public class Main extends Activity {
     ImageView logo = new ImageView(this);
     logo.setImageResource(R.drawable.mark);
     top.addView(logo, dp(38), dp(38));
-    top.addView(label("  ReqaL", 21, ink, true), new LinearLayout.LayoutParams(0, -2, 1));
-    top.addView(label("STEAM MANAGER   /   0.8", 11, muted, true));
+    top.addView(label("  ReqaL", 22, ink, true), new LinearLayout.LayoutParams(0, -2, 1));
+    top.addView(label("0.9.0" + "    ", 13, muted, false));
+    top.addView(language());
     add(root, top, 0);
     {
       ScrollView scroll = new ScrollView(this);
       LinearLayout b = box(false);
+      b.setPadding(0, 0, 0, dp(20));
+      scroll.setVerticalScrollBarEnabled(false);
       scroll.addView(b);
       root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
       if (s == null && !Vault.exists(this)) {
-        LinearLayout.LayoutParams dims = new LinearLayout.LayoutParams(-1, dp(155));
-        dims.topMargin = dp(24);
-        b.addView(new Dial(this), dims);
+        LinearLayout.LayoutParams dims = new LinearLayout.LayoutParams(-1, dp(174));
+        dims.topMargin = dp(16);
+        Dial dial = new Dial(this);
+        b.addView(dial, dims);
       }
-      add(
-          b,
-          label(s == null ? t("Oyun kütüphanen", "Your game library") : s.status, 27, ink, true),
-          32);
+      TextView title = label(s == null ? "Steam Manager" : L.status(s.status),
+          s == null ? 36 : 25, ink, true);
+      title.setLetterSpacing(-.045f);
+      add(b, title, s == null ? 16 : 26);
       if (s == null && Vault.exists(this)) {
-        if (!Session.last.isEmpty()) add(b, label(Session.last, 15, 0xffffbc86, false), 16);
-        add(b, label("Bu cihazda kayıtlı oturum var.", 16, muted, false), 16);
-        add(b, btn("Yeniden bağlan", true, this::launch), 20);
-        add(b, btn("Çıkış yap", false, () -> logout(null)), 10);
+        if (!Session.last.isEmpty())
+          add(b, label(L.status(Session.last), 15, 0xffffbc86, false), 16);
+        add(
+            b,
+            label(
+                L.t("Bu cihazda kayıtlı oturum var.", "A session is saved on this device."),
+                16,
+                muted,
+                false),
+            16);
+        add(b, btn(L.t("Yeniden bağlan", "Reconnect"), true, this::launch), 20);
+        add(b, btn(L.t("Çıkış yap", "Sign out"), false, () -> logout(null)), 10);
         return;
       }
       if (s == null) {
-        if (!Session.last.isEmpty()) add(b, label(Session.last, 15, 0xffffbc86, false), 14);
+        if (!Session.last.isEmpty())
+          add(b, label(L.status(Session.last), 15, 0xffffbc86, false), 14);
         add(
             b,
             label(
                 t(
-                    "Oyunlarını bul, favorilerini seç ve oturum süreni takip et.",
-                    "Find your games, save favorites and track your session."),
+                    "Kütüphaneni ve oyun sürelerini gösteren bağımsız Steam istemcisi.",
+                    "An unofficial Steam client for your library and playtime."),
                 16,
                 muted,
                 false),
             8);
-        add(b, btn(t("Steam’e bağlan", "Connect to Steam"), true, this::launch), 22);
-        add(b, label(t("Bağımsız Steam istemcisi", "Unofficial Steam client"), 15, ink, true), 26);
-        add(
-            b,
-            label(
-                t(
-                    "Şifren cihazda şifrelenip doğrudan Steam’e gönderilir. Beni hatırla seçeneği"
-                        + " yalnızca hesap adını ve oturum anahtarını şifreli saklar.",
-                    "Password encrypted locally and sent directly to Steam. Remember me stores your"
-                        + " account name and session token encrypted."),
-                14,
-                muted,
-                false),
-            8);
-        add(
-            b,
-            label(
-                t(
-                    "Yapay oyun süresi Steam kurallarına aykırıdır. Hesabın kısıtlanabilir.",
-                    "Artificial playtime violates Steam rules and may lead to account"
-                        + " restrictions."),
-                14,
-                0xffffbe90,
-                false),
-            18);
+        add(b, btn(t("Steam ile giriş yap", "Sign in with Steam"), true, this::launch), 22);
+        View rule = new View(this);
+        rule.setBackgroundColor(0xff393a37);
+        LinearLayout.LayoutParams line = new LinearLayout.LayoutParams(-1,dp(1));
+        line.topMargin=dp(24);
+        b.addView(rule,line);
+        add(b,label(t("Hesap güvenliği","Account safety"),14,ink,true),16);
+        add(b,label(t("Steam yapay oyun süresini yasaklıyor. Hesabın kısıtlanabilir.",
+                      "Steam prohibits artificial playtime. Your account may be restricted."),
+                      14,0xffffb48f,false),5);
+        TextView privacy=label(t("Giriş bilgilerim nasıl saklanıyor?", "How is my sign-in stored?"),14,muted,false);
+        privacy.setGravity(Gravity.CENTER_VERTICAL);
+        privacy.setMinHeight(dp(48));
+        privacy.setPaintFlags(privacy.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+        privacy.setOnClickListener(v -> new AlertDialog.Builder(this)
+            .setTitle(t("Giriş bilgileri","Sign-in details"))
+            .setMessage(t("Şifren cihazda şifrelenip doğrudan Steam’e gönderilir. Beni hatırla seçeneği hesap adını ve oturum anahtarını şifreli saklar.",
+                          "Your password is encrypted on this device and sent directly to Steam. Remember me stores your account name and session token in encrypted form."))
+            .setPositiveButton(t("Kapat","Close"),null).show());
+        add(b,privacy,3);
       } else {
         if (s.form) {
           root.setFocusableInTouchMode(true);
           root.requestFocus();
-          EditText name = field("Steam hesap adı", false), password = field("Şifre", true);
+          EditText name = field(L.t("Steam hesap adı", "Steam account name"), false),
+              password = field(L.t("Şifre", "Password"), true);
           add(
               b,
-              label("Profil takma adını değil, Steam giriş adını kullan.", 14, muted, false),
+              label(
+                  L.t(
+                      "Profil takma adını değil, Steam giriş adını kullan.",
+                      "Use your Steam sign-in name, which may differ from your profile name."),
+                  14,
+                  muted,
+                  false),
               12);
           add(b, name, 20);
           add(b, password, 10);
           CheckBox keep = new CheckBox(this);
           keep.setChecked(checked);
-          keep.setText("  Beni hatırla");
+          keep.setText(L.t("  Beni hatırla", "  Remember me"));
           keep.setTextColor(ink);
           keep.setButtonTintList(android.content.res.ColorStateList.valueOf(mint));
           keep.setTextSize(16);
@@ -290,24 +351,27 @@ public class Main extends Activity {
           add(
               b,
               label(
-                  "Bu cihazda oturum anahtarı şifreli tutulur. Şifre ve Steam Guard kodu"
-                      + " kaydedilmez.",
+                  L.t(
+                          "Bu cihazda oturum anahtarı şifreli tutulur. Şifre ve Steam Guard kodu",
+                          "Your session token is encrypted on this device.")
+                      + L.t(
+                          " kaydedilmez.", " Your password and Steam Guard code are never stored."),
                   13,
                   muted,
                   false),
               0);
           TextView submit =
               btn(
-                  "Giriş yap",
+                  L.t("Giriş yap", "Sign in"),
                   true,
                   () -> {
                     String u = name.getText().toString().trim();
                     if (u.isEmpty()) {
-                      name.setError("Hesap adını gir");
+                      name.setError(L.t("Hesap adını gir", "Enter your account name"));
                       return;
                     }
                     if (password.length() == 0) {
-                      password.setError("Şifreni gir");
+                      password.setError(L.t("Şifreni gir", "Enter your password"));
                       return;
                     }
                     java.nio.ByteBuffer buf =
@@ -327,14 +391,21 @@ public class Main extends Activity {
               b,
               label(
                   s.guard == 3
-                      ? "Bu telefonda Steam’i aç. Steam Guard sekmesindeki kodu alıp buraya dön."
-                          + " İstersen Steam bildiriminden giriş isteğini onayla."
-                      : "Steam’in e-postana gönderdiği 5 karakterli kodu gir.",
+                      ? L.t(
+                              "Bu telefonda Steam’i aç. Steam Guard sekmesindeki kodu alıp buraya"
+                                  + " dön.",
+                              "Open Steam on this phone, copy the Steam Guard code and come back.")
+                          + L.t(
+                              " İstersen Steam bildiriminden giriş isteğini onayla.",
+                              " You can also approve the sign-in notification.")
+                      : L.t(
+                          "Steam’in e-postana gönderdiği 5 karakterli kodu gir.",
+                          "Enter the five-character code Steam sent by email."),
                   16,
                   muted,
                   false),
               14);
-          EditText pin = field("5 karakterli kod", false);
+          EditText pin = field(L.t("5 karakterli kod", "5-character code"), false);
           pin.setFilters(
               new android.text.InputFilter[] {
                 new android.text.InputFilter.AllCaps(Locale.US),
@@ -344,12 +415,12 @@ public class Main extends Activity {
           add(
               b,
               btn(
-                  "Doğrula",
+                  L.t("Doğrula", "Verify"),
                   true,
                   () -> {
                     String c = pin.getText().toString().trim().toUpperCase(Locale.US);
                     if (!c.matches("[A-Z0-9]{5}")) {
-                      pin.setError("Kodu kontrol et");
+                      pin.setError(L.t("Kodu kontrol et", "Check the code"));
                       return;
                     }
                     pin.getText().clear();
@@ -362,14 +433,19 @@ public class Main extends Activity {
             add(
                 b,
                 label(
-                    "Yalnızca kendi başlattığın ReqaL Android isteğini onayla ve buraya dön.",
+                    L.t(
+                        "Yalnızca kendi başlattığın ReqaL Android isteğini onayla ve buraya dön.",
+                        "Only approve a ReqaL Android request you initiated, then return here."),
                     15,
                     muted,
                     false),
                 12);
         }
         if (s.wanted != 0)
-          add(b, btn("Oyunu durdur", true, () -> s.worker.post(() -> s.play(null))), 14);
+          add(
+              b,
+              btn(L.t("Oyunu durdur", "Stop game"), true, () -> s.worker.post(() -> s.play(null))),
+              14);
         add(
             b,
             btn(

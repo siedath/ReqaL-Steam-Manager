@@ -1,14 +1,20 @@
 # ReqaL Steam Manager
 
-An unofficial Android client for browsing a Steam library and tracking a single game session. Written in Java for Android 10 and later. The interface is primarily in Turkish. [Türkçe kılavuz](README.tr.txt)
+An unofficial Android client for browsing a Steam library and tracking a single game session. Written in Java for Android 10 and later. Switch between Turkish and English from the sign-in screen or the library. [Türkçe kılavuz](README.tr.txt)
 
 > **Account risk** — ReqaL can report a game as running without launching it. Valve prohibits artificially inflating playtime under [section 4.C of the Steam Subscriber Agreement](https://store.steampowered.com/agreement/#4). This can lead to account restrictions or termination. You can review the code and run the offline tests without signing in.
 
-[What changed in 0.8.0](CHANGELOG.md) · [Recovery testing discussion](https://github.com/siedath/ReqaL-Steam-Manager/issues/1)
+[What changed in 0.9.0](CHANGELOG.md) · [Recovery testing discussion](https://github.com/siedath/ReqaL-Steam-Manager/issues/1)
+
+## Installing 0.9.0
+
+This release uses a new Android application ID, `com.reqal.manager`, and installs separately. Disconnect the old client first. Sign in again to create a new local session. The previous app retains its own preferences and favorites.
+
+There are no payments, subscriptions or daily time limits. ReqaL requests network state access to shorten a pending retry when the default network becomes available. It does not start a game on a network change. After a reboot or a force stop, reopen the app. Neither uninterrupted service nor credited hours are guaranteed.
 
 ## How it works
 
-- Browse the full library with small icons, search, per-account favorites and three sort orders.
+- Browse the full library in list or cover view, with search, per-account favorites and three sort orders.
 - Compare elapsed time on the phone with changes in playtime returned by Steam. A matching game ID does not guarantee additional playtime.
 - Recover from transient connection failures. A conflicting session on another device pauses recovery. Android power management, network loss and session revocation can interrupt it.
 - A foreground notification displays the current status. A partial wake lock during active sessions can increase battery drain.
@@ -50,14 +56,15 @@ For a full JDK installation you can skip the ECJ download and its checksum step.
 
 ~~~bash
 java -jar tools/ecj.jar -proc:none -1.8 -cp classes -d tests tests/*.java
-java -cp 'tests:classes:lib/*' com.reqal.session.Check
-java -cp 'tests:classes:lib/*' com.reqal.session.Regression
+java -cp 'tests:classes:lib/*' com.reqal.manager.Check
+java -cp 'tests:classes:lib/*' com.reqal.manager.Regression
+java -cp 'tests:classes:lib/*' com.reqal.manager.LanguageCheck
 python3 tests/reconnect.py
 # Optional 20-minute timer and encryption test
-java -cp 'tests:classes:lib/*' com.reqal.session.Soak
+java -cp 'tests:classes:lib/*' com.reqal.manager.Soak
 ~~~
 
-The APK is signed locally. A local build cannot update an installation signed with a different key. The recovery test runs selected service methods with a simulated scheduler, network and preference store. It cannot verify Android process recovery or live Steam behavior. Version 0.8.0 has not completed an end-to-end live Steam test.
+The APK is signed locally. A local build cannot update an installation signed with a different key. The recovery test runs selected service methods with a simulated scheduler, network and preference store. It cannot verify Android process recovery or live Steam behavior. Version 0.9.0 has not completed an end-to-end live Steam test.
 
 ## Contributing
 

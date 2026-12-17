@@ -1,4 +1,4 @@
-package com.reqal.session;
+package com.reqal.manager;
 
 final class Recovery {
   static boolean validHost(String host) {

@@ -1,5 +1,13 @@
 # Changes
 
+## 0.9.0
+
+- Switch between Turkish and English and save list or cover view per account.
+- Refresh the charcoal and orange interface and keep the full library visible without a subscription prompt or time allowance.
+- Shorten pending recovery delays when Android reports a new default network. Preserve manual stop and other-device pause controls.
+- Test seven days of simulated session time, network recovery and both languages offline.
+- Install separately under `com.reqal.manager`. Sign in again on first launch.
+
 ## 0.8.0
 
 - Keep the original playtime baseline and accumulate local time across reconnects within the same service process. Exclude detected disconnects and pauses. After process death the local timer starts over.
