@@ -25,13 +25,20 @@ public class Session extends Service {
   }
 
   void record(String why) {
+    String prior = state().getString("reason", "");
+    String[] lines = prior.split("\n");
+    StringBuilder history = new StringBuilder();
+    for (int i = 0; i < Math.min(4, lines.length); i++)
+      if (!lines[i].isEmpty() && !lines[i].endsWith(" · " + why))
+        history.append("\n").append(lines[i]);
     state()
         .edit()
         .putString(
             "reason",
             new java.text.SimpleDateFormat("dd.MM HH:mm", Locale.US).format(new Date())
                 + " · "
-                + why)
+                + why
+                + history.toString())
         .apply();
   }
 
@@ -47,7 +54,7 @@ public class Session extends Service {
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ReqaL:SteamHeartbeat");
         cpu.setReferenceCounted(false);
       }
-      if (!cpu.isHeld()) cpu.acquire();
+      cpu.acquire(180000L);
     } else if (cpu != null && cpu.isHeld()) cpu.release();
   }
 
@@ -77,6 +84,7 @@ public class Session extends Service {
         worker.postDelayed(
             () -> {
               if (!ended
+                  && games.contains(game)
                   && Recovery.resume(wanted, game.id, ready, blocked, active != null, token, round))
                 play(game);
             },
@@ -86,15 +94,18 @@ public class Session extends Service {
     retryList();
   }
 
+  Runnable pendingList;
+
   void retryList() {
     if (wanted == 0 || ended || !ready || active != null || blocked) return;
     long token = round;
-    worker.postDelayed(
+    if (pendingList != null) worker.removeCallbacks(pendingList);
+    pendingList =
         () -> {
           if (token == round && active == null && wanted != 0 && ready && !blocked && !ended)
             load();
-        },
-        30000);
+        };
+    worker.postDelayed(pendingList, 30000);
   }
 
   static volatile String last = "";
@@ -104,12 +115,16 @@ public class Session extends Service {
     int id, minutes;
     long recent;
     String icon;
-    String name;
+    String name, searchKey;
 
     Game(Fields f) {
       id = (int) f.n(1);
-      minutes = f.numbers.containsKey(4) ? (int) f.n(4) : 0;
+      minutes =
+          f.numbers.containsKey(4) && f.n(4) >= 0 && f.n(4) <= Integer.MAX_VALUE
+              ? (int) f.n(4)
+              : -1;
       name = f.s(2);
+      searchKey = Search.key(name);
       recent = f.n(11);
       icon = f.s(5);
     }
@@ -121,7 +136,8 @@ public class Session extends Service {
   volatile String status = "";
   volatile boolean form;
   volatile int guard;
-  long keyJob, verify, owner;
+  long keyJob, owner;
+  volatile long verify;
   String user = "";
   byte[] secret;
 
@@ -161,6 +177,7 @@ public class Session extends Service {
   volatile Game active;
   volatile Progress progress;
   long lastQuery;
+  volatile long lastSync;
   volatile boolean loading;
   HandlerThread thread;
   Handler worker;
@@ -187,14 +204,27 @@ public class Session extends Service {
             2,
             new Intent(this, Session.class).setAction("stop"),
             PendingIntent.FLAG_IMMUTABLE);
-    return new Notification.Builder(this, "connection")
-        .setSmallIcon(android.R.drawable.stat_notify_sync)
-        .setContentTitle("ReqaL Steam Manager")
-        .setContentText(s)
-        .setOnlyAlertOnce(true)
-        .setContentIntent(open)
-        .setOngoing(true)
-        .addAction(
+    Notification.Builder note =
+        new Notification.Builder(this, "connection")
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setContentTitle("ReqaL Steam Manager")
+            .setContentText(s)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(open)
+            .setOngoing(true);
+    if (wanted != 0) {
+      PendingIntent pause =
+          PendingIntent.getService(
+              this,
+              3,
+              new Intent(this, Session.class).setAction("pauseGame"),
+              PendingIntent.FLAG_IMMUTABLE);
+      note.addAction(
+          new Notification.Action.Builder(android.R.drawable.ic_media_pause, "Oyunu durdur", pause)
+              .build());
+    }
+    return note.addAction(
             new Notification.Action.Builder(android.R.drawable.ic_delete, "Bağlantıyı kes", stop)
                 .build())
         .build();
@@ -216,6 +246,15 @@ public class Session extends Service {
   }
 
   public int onStartCommand(Intent i, int flags, int start) {
+    if (i != null && "pauseGame".equals(i.getAction())) {
+      if (worker != null) {
+        worker.post(() -> play(null));
+        return START_STICKY;
+      }
+      select(0);
+      stopSelf();
+      return START_NOT_STICKY;
+    }
     if ((i != null && "stop".equals(i.getAction()))
         || (i == null && (!Vault.exists(this) || state().getInt("game", 0) == 0))) {
       if (worker != null) worker.post(this::disconnect);
@@ -317,7 +356,9 @@ public class Session extends Service {
       return;
     }
     ready = false;
+    request = null;
     loading = false;
+    games = Collections.emptyList();
     form = false;
     blocked = false;
     guard = 0;
@@ -364,30 +405,63 @@ public class Session extends Service {
             .str(108, ticket));
   }
 
+  private volatile Call directory;
+  private final OkHttpClient discovery =
+      http.newBuilder().callTimeout(12, TimeUnit.SECONDS).build();
+
+  void cancelDirectory() {
+    Call c = directory;
+    directory = null;
+    if (c != null) c.cancel();
+  }
+
   void connect() {
-    if (ended) return;
+    if (ended || directory != null) return;
     servers.clear();
-    try (Response r =
-        http.newCall(
-                new Request.Builder()
-                    .url(
-                        "https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/?cellid=0&cmtype=websockets")
-                    .build())
-            .execute()) {
-      JSONArray a =
-          new JSONObject(r.body().string()).getJSONObject("response").getJSONArray("serverlist");
-      for (int i = 0; i < a.length(); i++) {
-        String host = a.getJSONObject(i).getString("endpoint");
-        if (host.matches("[A-Za-z0-9.-]+[.](steamserver[.]net|steampowered[.]com):443"))
-          servers.add(host);
-      }
-    } catch (Exception ignored) {
-    }
-    if (servers.isEmpty()) {
-      retry("Steam sunucu listesi alınamadı. Bağlantını kontrol et.");
-      return;
-    }
-    next();
+    Call requestCall =
+        discovery.newCall(
+            new Request.Builder()
+                .url(
+                    "https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/?cellid=0&cmtype=websockets")
+                .build());
+    directory = requestCall;
+    requestCall.enqueue(
+        new Callback() {
+          public void onFailure(Call c, java.io.IOException problem) {
+            complete(c, Collections.emptyList());
+          }
+
+          public void onResponse(Call c, Response response) {
+            List<String> hosts = new ArrayList<>();
+            try (Response r = response) {
+              if (r.isSuccessful() && r.body() != null && r.body().contentLength() <= 524288) {
+                String text = r.peekBody(524289).string();
+                JSONArray a =
+                    new JSONObject(text).getJSONObject("response").getJSONArray("serverlist");
+                for (int i = 0; i < a.length() && hosts.size() < 16; i++) {
+                  String host = a.getJSONObject(i).optString("endpoint", "");
+                  if (Recovery.validHost(host) && !hosts.contains(host)) hosts.add(host);
+                }
+              }
+            } catch (Exception ignored) {
+            }
+            complete(c, hosts);
+          }
+
+          void complete(Call c, List<String> hosts) {
+            worker.post(
+                () -> {
+                  if (ended || directory != c) return;
+                  directory = null;
+                  servers.addAll(hosts);
+                  if (servers.isEmpty()) {
+                    retry("Steam sunucu listesi alınamadı.");
+                    return;
+                  }
+                  next();
+                });
+          }
+        });
   }
 
   void next() {
@@ -427,6 +501,7 @@ public class Session extends Service {
                     () -> {
                       if (w != ws || ended) return;
                       try {
+                        if (data.size() > 16777216) throw new IllegalArgumentException();
                         Wire.decode(data.toByteArray(), Session.this::receive, 0);
                       } catch (Exception e) {
                         if (w == ws) retry("Steam yanıtı okunamadı.");
@@ -493,7 +568,7 @@ public class Session extends Service {
   void pollLater() {
     worker.postDelayed(
         () -> {
-          if (!ready && !ended && request != null)
+          if (!ready && !ended && request != null && poll == 0)
             poll =
                 rpc(
                     "Authentication.PollAuthSessionStatus#1",
@@ -629,7 +704,7 @@ public class Session extends Service {
       ready = true;
       retries = 0;
       restoring = false;
-      beats(f.n(3) > 0 ? f.n(3) * 1000 : 15000);
+      beats(f.n(3) >= 1 && f.n(3) <= 120 ? f.n(3) * 1000 : 15000);
       load();
       return;
     }
@@ -637,7 +712,12 @@ public class Session extends Service {
     long id = h.n(11);
     if (id == 0 || (id != begin && id != poll && id != list && id != keyJob && id != verify))
       return;
-    if (id == list) loading = false;
+    if (ready && id != list) return;
+    if (id == keyJob && secret == null) return;
+    if (id == list) {
+      if (!loading) return;
+      loading = false;
+    }
     if (h.n(13) != 1 && h.numbers.containsKey(13)) {
       if (id == list) {
         show("Kütüphane hatası (" + h.n(13) + ").");
@@ -661,6 +741,7 @@ public class Session extends Service {
     }
     Fields f = new Fields(bytes);
     if (id == keyJob) {
+      if (secret == null) return;
       try {
         Wire body = Auth.credentials(user, secret, f, remember);
         show("Steam hesabı doğrulanıyor…");
@@ -671,6 +752,7 @@ public class Session extends Service {
         clearSecret();
       }
     } else if (id == begin) {
+      begin = 0;
       client = f.n(1);
       request = f.b(2);
       owner = f.n(5);
@@ -695,11 +777,13 @@ public class Session extends Service {
                       : mode == 5 ? "E-postadan onayla" : "Hesap doğrulanıyor…");
       pollLater();
     } else if (id == verify) {
+      verify = 0;
       if (!ready && guard != 0) {
         guard = 0;
         show("Steam yanıtı bekleniyor…");
       }
     } else if (id == poll) {
+      poll = 0;
       if (f.n(1) != 0) client = f.n(1);
       if (f.s(3).isEmpty()) {
         pollLater();
@@ -715,12 +799,14 @@ public class Session extends Service {
       restoreLogin();
     } else if (id == list) {
       List<Game> parsed = new ArrayList<>();
+      HashSet<Integer> ids = new HashSet<>();
       for (byte[] b : f.games) {
         Game g = new Game(new Fields(b));
-        if (g.id > 0 && !g.name.isEmpty()) parsed.add(g);
+        if (g.id > 0 && !g.name.isEmpty() && ids.add(g.id)) parsed.add(g);
       }
       parsed.sort((a, b) -> Integer.compare(b.minutes, a.minutes));
-      games = parsed;
+      lastSync = System.currentTimeMillis();
+      games = Collections.unmodifiableList(parsed);
       resumeWhenReady();
       if (progress != null) {
         int now = -1;
@@ -773,17 +859,32 @@ public class Session extends Service {
   }
 
   void play(Game g) {
+    if (ended) return;
     if (g == null) {
       select(0);
       awake(false);
       if (active == null) {
-        if (ready) show("Oyun devam ettirilmeyecek.");
+        show("Oyun durduruldu.");
         return;
       }
     }
     if (!ready || ended || (blocked && g != null)) return;
-    if (g != null && active != null) return;
+    if (g != null && (active != null || (wanted != 0 && wanted != g.id))) return;
+    if (g != null && !games.contains(g)) {
+      Game current = null;
+      for (Game item : games)
+        if (item.id == g.id) {
+          current = item;
+          break;
+        }
+      if (current == null) {
+        show("Oyun artık kütüphanede görünmüyor.");
+        return;
+      }
+      g = current;
+    }
     if (g == null && active == null) return;
+    boolean continuing = g != null && wanted == g.id && progress != null && progress.id == g.id;
     if (g != null) {
       select(g.id);
       missed = 0;
@@ -798,7 +899,7 @@ public class Session extends Service {
     long now = SystemClock.elapsedRealtime();
     active = g;
     if (g != null) {
-      progress = new Progress(g.id, g.name, g.minutes, now);
+      progress = continuing ? progress.resume(now) : new Progress(g.id, g.name, g.minutes, now);
       checkLater(g, round, 2500);
       checkLater(g, round, 15000);
       worker.postDelayed(periodic, 60000);
@@ -807,7 +908,7 @@ public class Session extends Service {
       progress = progress.finish(now);
       worker.postDelayed(
           () -> {
-            if (active == null && !ended) load();
+            if (active == null && !ended && wanted == 0) load();
           },
           10000);
     }
@@ -818,6 +919,7 @@ public class Session extends Service {
       new Runnable() {
         public void run() {
           if (ended || active == null || !ready) return;
+          awake(true);
           checkPresence();
           if (SystemClock.elapsedRealtime() - lastQuery >= 240000) load();
           worker.postDelayed(this, 60000);
@@ -827,6 +929,7 @@ public class Session extends Service {
   void end(String s) {
     if (ended) return;
     ended = true;
+    cancelDirectory();
     awake(false);
     ready = false;
     last = s;
@@ -854,6 +957,7 @@ public class Session extends Service {
 
   public void onDestroy() {
     ended = true;
+    cancelDirectory();
     awake(false);
     if (ws != null) ws.close(1000, null);
     clearSecret();

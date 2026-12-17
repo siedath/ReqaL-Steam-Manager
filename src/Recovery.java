@@ -1,6 +1,13 @@
 package com.reqal.session;
 
 final class Recovery {
+  static boolean validHost(String host) {
+    return host != null
+        && host.length() < 260
+        && host.matches(
+            "(?i)([a-z0-9][a-z0-9-]{0,62}[.])+(steamserver[.]net|steampowered[.]com):443");
+  }
+
   static boolean keepTrying(int selected, boolean remember, int failures) {
     return selected > 0 || remember || failures < 5;
   }

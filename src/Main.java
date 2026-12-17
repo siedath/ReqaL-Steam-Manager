@@ -139,7 +139,8 @@ public class Main extends Activity {
       new Runnable() {
         public void run() {
           Session s = Session.live;
-          if (timer != null && s != null && s.progress != null) timer.setText(clock(s.progress));
+          Progress sample = s == null ? null : s.progress;
+          if (timer != null && sample != null) timer.setText(clock(sample));
           h.postDelayed(this, 1000);
         }
       };
@@ -206,7 +207,7 @@ public class Main extends Activity {
     logo.setImageResource(R.drawable.mark);
     top.addView(logo, dp(38), dp(38));
     top.addView(label("  ReqaL", 21, ink, true), new LinearLayout.LayoutParams(0, -2, 1));
-    top.addView(label("STEAM MANAGER   /   0.7", 11, muted, true));
+    top.addView(label("STEAM MANAGER   /   0.8", 11, muted, true));
     add(root, top, 0);
     {
       ScrollView scroll = new ScrollView(this);
@@ -367,7 +368,15 @@ public class Main extends Activity {
                     false),
                 12);
         }
-        add(b, btn(t("İptal", "Cancel"), false, () -> s.worker.post(() -> s.disconnect())), 20);
+        if (s.wanted != 0)
+          add(b, btn("Oyunu durdur", true, () -> s.worker.post(() -> s.play(null))), 14);
+        add(
+            b,
+            btn(
+                t("Bağlantıyı kes", "Disconnect"),
+                false,
+                () -> s.worker.post(() -> s.disconnect())),
+            20);
       }
       return;
     }

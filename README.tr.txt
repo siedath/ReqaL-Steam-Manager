@@ -1,4 +1,4 @@
-ReqaL Steam Manager 0.7.0 • Android 10 ve sonrası • Bağımsız uygulama
+ReqaL Steam Manager 0.8.0 • Android 10 ve sonrası • Bağımsız uygulama
 
 İlk giriş
 Steam’e bağlan düğmesine dokun, Steam hesap adını ve parolanı gir. Kendi telefonunda Beni hatırla seçili kalsın. Paylaşılan bir cihazda bu seçeneği kapat. Steam Guard ile yalnızca kendi başlattığın ReqaL Android isteğini onayla. Kimseyle kodunu veya şifreni paylaşma.
@@ -10,10 +10,11 @@ Hesap ve bağlantı
 • Bağlantıyı kes bildirim eylemi hizmeti durdurur, kayıtlı oturum silinmez. Durdur düğmesi oyun bildirimini durdurur.
 • Beni hatırla açıksa seçili oyun aynı hesap için cihazda saklanır. Android hizmeti bellek nedeniyle kapatırsa yeniden başlatılmasını ister. Android yeniden başlatmazsa uygulamayı açınca devam etmeyi dener. Telefonu yeniden başlattığında uygulamayı aç. Kayıt kapalıysa işlem sonlandığında yeniden giriş gerekir.
 • Durdur, İptal, Bağlantıyı kes ve Çıkış yap seçili oyunu unutturur. Çıkış yap kayıtlı girişi de siler. Oyunu bitirmek için uygulamadaki Durdur düğmesini kullan. Android üzerinden zorla durdurma kayıtları silmez.
-• Aktif oyun ya da hatırlanan oturum varsa geçici hatalarda 2, 4, 8, 16, 32 ve ardından 60 saniyelik beklemelerle tekrar dener. Hesap ve oyun kontrol edilir. Diğer cihazda oyun varsa Steam engeli kaldırana kadar bekler. Steam erişimi reddederse veya oturumu iptal ederse durabilir. Kesinti saat kazandırmaz. Yerel sayaç yeni bağlantıda yeniden başlar.
-• Hesabım ekranındaki Son kesinti satırında uygulamanın gördüğü son olay ve saat bulunur. Pil ayarları telefonun uygulama bilgi sayfasını açar. Oyun sırasında ekran kapalıyken işlemcinin çalışmasını isteyen bir kilit kullanılır. Pil tüketimi artabilir. Android ağ erişimini askıya alabilir.
+• Aktif oyun ya da hatırlanan oturum varsa geçici hatalarda 2, 4, 8, 16, 32 ve ardından 60 saniyelik beklemelerle tekrar dener. Hesap ve oyun kontrol edilir. Diğer cihazda oyun varsa Steam engeli kaldırana kadar bekler. Steam erişimi reddederse veya oturumu iptal ederse durabilir. Kesinti saat kazandırmaz. Hizmet çalıştığı sürece yerel sayaç kesinti sırasında durur ve yeniden bağlanınca kaldığı yerden devam eder. Android işlemi kapatırsa sayaç yeniden başlar.
+• Hesabım ekranındaki Son bağlantı olayları bölümünde uygulamanın gördüğü son olay ve saat bulunur. Pil ayarları telefonun uygulama bilgi sayfasını açar. Oyun sırasında ekran kapalıyken işlemcinin çalışmasını isteyen bir kilit kullanılır. Pil tüketimi artabilir. Android ağ erişimini askıya alabilir.
 
 Kütüphane
+• CS2, ETS2 veya oyun kimliğiyle arama yapabilirsin. Hesabım ekranında toplam saatler, son eşitleme ve son oturum görünür. Bildirimdeki Oyunu durdur düğmesi hesabı açık tutar.
 • Açılışta tüm oyunlar küçük simgelerle listelenir. Kayıtlı sıralama yoksa A – Z kullanılır. Büyük kapak yalnızca oyun seçildiğinde açılır.
 • Kapaklar Steam görsel sunucularından yüklenir. Oyun kimliğiyle istenen kapaklarda oturum bilgisi kullanılmaz. Bulunamayan kapak için simge veya ReqaL logosu görünür.
 • Yıldız ile favorilerini seç. Sıralama ve favoriler Steam hesabına göre cihazda tutulur. Çıkış yapınca bu tercihler ile kapak önbelleği kalır. Uygulama verilerini temizlemek bunları da siler.
@@ -26,7 +27,7 @@ Generate a personal signing key locally. It will not update an APK signed with a
 umask 077
 openssl rand -hex 28 > pass
 keytool -genkeypair -alias reqal -keyalg RSA -keysize 3072 -validity 10000 -keystore signer.p12 -storepass:file pass -dname "CN=Local Build"
-bash build.sh
+bash verify.sh
 java -jar tools/ecj.jar -nowarn -proc:none -1.8 -cp classes -d tests tests/Check.java
 java -cp 'tests:classes:lib/*' com.reqal.session.Check
 Offline tests exercise message framing, parsing and authentication with generated test keys. This build has not been tested on a live Steam account.

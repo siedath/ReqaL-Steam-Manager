@@ -20,7 +20,14 @@ final class Progress {
   }
 
   Progress finish(long now) {
-    return new Progress(id, name, baseline, start, now, current);
+    return stop >= 0
+        ? this
+        : new Progress(id, name, baseline, start, Math.max(start, now), current);
+  }
+
+  Progress resume(long now) {
+    if (stop < 0) return this;
+    return new Progress(id, name, baseline, now - (stop - start), -1, current);
   }
 
   Progress sample(int minutes) {
@@ -33,6 +40,7 @@ final class Progress {
 
   String delta() {
     if (current < 0 || baseline < 0) return "Süre verisi bekleniyor";
+    if (current < baseline) return "Steam toplamı değişti";
     int d = current - baseline;
     if (d == 0) return "Henüz artış görünmüyor";
     return (d > 0 ? "+" : "") + d + " dk";

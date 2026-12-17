@@ -4,6 +4,8 @@ An unofficial Android client for browsing a Steam library and tracking a single 
 
 > **Account risk** — ReqaL can report a game as running without launching it. Valve prohibits artificially inflating playtime under [section 4.C of the Steam Subscriber Agreement](https://store.steampowered.com/agreement/#4). This can lead to account restrictions or termination. You can review the code and run the offline tests without signing in.
 
+[What changed in 0.8.0](CHANGELOG.md) · [Recovery testing discussion](https://github.com/siedath/ReqaL-Steam-Manager/issues/1)
+
 ## How it works
 
 - Browse the full library with small icons, search, per-account favorites and three sort orders.
@@ -39,20 +41,21 @@ if [ ! -e pass ] && [ ! -e signer.p12 ]; then
   openssl rand -hex 28 > pass
   keytool -genkeypair -alias reqal -keyalg RSA -keysize 3072 -validity 10000 -storetype PKCS12 -keystore signer.p12 -storepass:file pass -dname "CN=Local Build"
 fi
-bash build.sh
+bash verify.sh
 ~~~
 
 ## Offline checks
 
 ~~~bash
-java -jar tools/ecj.jar -proc:none -1.8 -cp classes -d tests tests/Check.java tests/Soak.java
+java -jar tools/ecj.jar -proc:none -1.8 -cp classes -d tests tests/*.java
 java -cp 'tests:classes:lib/*' com.reqal.session.Check
+java -cp 'tests:classes:lib/*' com.reqal.session.Regression
 python3 tests/reconnect.py
 # Optional 20-minute timer and encryption test
 java -cp 'tests:classes:lib/*' com.reqal.session.Soak
 ~~~
 
-The recovery test runs selected service methods with a simulated scheduler, network and preference store. It cannot verify Android process recovery or live Steam behavior. Version 0.7.0 has not completed an end-to-end live Steam test.
+The APK is signed locally. A local build cannot update an installation signed with a different key. The recovery test runs selected service methods with a simulated scheduler, network and preference store. It cannot verify Android process recovery or live Steam behavior. Version 0.8.0 has not completed an end-to-end live Steam test.
 
 ## Contributing
 

@@ -48,6 +48,7 @@ class Wire extends ByteArrayOutputStream {
     long r = 0;
     for (int i = 0; i < 64; i += 7) {
       int x = b.get() & 255;
+      if (i == 63 && x > 1) throw new IllegalArgumentException();
       r |= (long) (x & 127) << i;
       if (x < 128) return r;
     }
@@ -79,8 +80,11 @@ class Wire extends ByteArrayOutputStream {
 
     Fields(byte[] x) {
       ByteBuffer b = little(x);
+      int fields = 0;
       while (b.hasRemaining()) {
-        int t = (int) readV(b), f = t >>> 3;
+        long tag = readV(b);
+        if (tag < 8 || tag > 0xffffffffL || ++fields > 100000) throw new IllegalArgumentException();
+        int t = (int) tag, f = t >>> 3;
         switch (t & 7) {
           case 0:
             numbers.put(f, readV(b));
@@ -92,7 +96,9 @@ class Wire extends ByteArrayOutputStream {
             numbers.put(f, (long) b.getInt());
             break;
           case 2:
-            byte[] a = take(b, (int) readV(b));
+            long len = readV(b);
+            if (len < 0 || len > b.remaining()) throw new IllegalArgumentException();
+            byte[] a = take(b, (int) len);
             bytes.put(f, a);
             if (f == 2) games.add(a);
             if (f == 4) confirmations.add(a);
@@ -121,7 +127,11 @@ class Wire extends ByteArrayOutputStream {
   }
 
   static void decode(byte[] packet, Consumer c, int level) throws Exception {
-    if (level > 4) throw new IOException();
+    decode(packet, c, level, new int[] {16777216, 8192});
+  }
+
+  private static void decode(byte[] packet, Consumer c, int level, int[] budget) throws Exception {
+    if (level > 4 || packet.length > 16777216 || --budget[1] < 0) throw new IOException();
     ByteBuffer b = little(packet);
     int id = b.getInt();
     if (id >= 0) return;
@@ -134,19 +144,23 @@ class Wire extends ByteArrayOutputStream {
     }
     Fields x = new Fields(body);
     byte[] data = x.b(2);
-    if (x.n(1) > 0) {
+    long size = x.n(1);
+    if (size < 0 || size > budget[0]) throw new IOException();
+    if (size > 0) {
       try (InputStream in = new GZIPInputStream(new ByteArrayInputStream(data))) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];
         int n;
         while ((n = in.read(buf)) != -1) {
-          if (out.size() + n > 16777216) throw new IOException();
+          if (out.size() + n > size) throw new IOException();
           out.write(buf, 0, n);
         }
+        if (out.size() != size) throw new IOException();
+        budget[0] -= out.size();
         data = out.toByteArray();
       }
     }
     b = little(data);
-    while (b.hasRemaining()) decode(take(b, b.getInt()), c, level + 1);
+    while (b.hasRemaining()) decode(take(b, b.getInt()), c, level + 1, budget);
   }
 }

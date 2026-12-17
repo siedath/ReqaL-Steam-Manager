@@ -80,6 +80,48 @@ final class LibraryView {
     v.setClipToOutline(true);
   }
 
+  String summary() {
+    int known = 0, played = 0;
+    long minutes = 0;
+    List<Session.Game> snapshot = s.games;
+    for (Session.Game g : snapshot)
+      if (g.minutes >= 0) {
+        known++;
+        minutes += g.minutes;
+        if (g.minutes > 0) played++;
+      }
+    String sync =
+        s.lastSync == 0
+            ? "Bekleniyor"
+            : new java.text.SimpleDateFormat("dd.MM HH:mm", Locale.US).format(new Date(s.lastSync));
+    Progress p = s.progress;
+    String previous =
+        p == null
+            ? ""
+            : "\n\n"
+                + (p.stop < 0 ? "Aktif" : "Son")
+                + " oturum · "
+                + p.name
+                + "\nTelefon · "
+                + m.clock(p)
+                + "\nSteam · "
+                + p.delta();
+    return snapshot.size()
+        + " oyun · "
+        + played
+        + " oynandı\n"
+        + (known == 0
+            ? "Süre bekleniyor"
+            : NumberFormat.getIntegerInstance(new Locale("tr", "TR")).format(minutes / 60)
+                + " sa "
+                + minutes % 60
+                + " dk toplam")
+        + (known < snapshot.size() ? "\n" + (snapshot.size() - known) + " oyunda süre eksik" : "")
+        + "\nSon eşitleme · "
+        + sync
+        + previous;
+  }
+
   void account() {
     String state =
         s.saved
@@ -91,7 +133,9 @@ final class LibraryView {
             s.user
                 + "\n"
                 + state
-                + "\n\nSon kesinti\n"
+                + "\n\n"
+                + summary()
+                + "\n\nSon bağlantı olayları\n"
                 + s.reason()
                 + "\n\n"
                 + "Durdur, oyun bildirimini sonlandırır. Çıkış yap, kayıtlı oturumu bu cihazdan"
@@ -114,6 +158,7 @@ final class LibraryView {
   }
 
   String duration(Session.Game g) {
+    if (g.minutes < 0) return "Süre bilgisi yok";
     return NumberFormat.getIntegerInstance(new Locale("tr", "TR")).format(g.minutes / 60)
         + " sa "
         + g.minutes % 60
@@ -130,7 +175,7 @@ final class LibraryView {
   }
 
   void choose(Session.Game g) {
-    if (s.active != null || s.blocked) {
+    if (s.active != null || s.wanted != 0 || s.blocked) {
       Toast.makeText(m, s.blocked ? "Başka cihazda oyun açık." : "Önce mevcut oyunu durdur.", 0)
           .show();
       return;
@@ -180,7 +225,7 @@ final class LibraryView {
     m = activity;
     s = session;
     prefs = m.getSharedPreferences("shelf" + s.steam, 0);
-    order = prefs.getInt("order", 2);
+    order = Math.max(0, Math.min(2, prefs.getInt("order", 2)));
     m.root.removeAllViews();
     LinearLayout top = row();
     ImageView mark = new ImageView(m);
@@ -246,7 +291,7 @@ final class LibraryView {
     sort.setTextColor(mint);
     bar.addView(sort);
     add(m.root, bar, 10);
-    search = m.field("Oyun ara", false);
+    search = m.field("Oyun, kısaltma veya AppID ara", false);
     search.setTextSize(15);
     pad(search, 13, 10);
     search.setBackground(bg(surface, 12));
@@ -406,18 +451,22 @@ final class LibraryView {
 
   void filter() {
     shown.clear();
-    String q = m.query.trim().toLowerCase(Locale.ROOT);
+    String q = Search.key(m.query);
     int pins = 0;
     for (Session.Game g : s.games) {
       boolean pin = pinned(g);
       if (pin) pins++;
-      if ((!favorites || pin) && g.name.toLowerCase(Locale.ROOT).contains(q)) shown.add(g);
+      if ((!favorites || pin) && Search.matches(g.searchKey, g.id, q)) shown.add(g);
     }
     if (order == 1) shown.sort((a, b) -> Long.compare(b.recent, a.recent));
-    if (order == 2) shown.sort((a, b) -> a.name.compareToIgnoreCase(b.name));
+    if (order == 2) shown.sort((a, b) -> a.searchKey.compareTo(b.searchKey));
     sort.setText("Sırala  ⌄");
     sort.setContentDescription("Sırala, " + orders[order]);
     count.setText("  " + shown.size());
+    all.setBackground(bg(favorites ? 0 : 0xff163832, 12));
+    favs.setBackground(bg(favorites ? 0xff163832 : 0, 12));
+    all.setSelected(!favorites);
+    favs.setSelected(favorites);
     all.setTextColor(favorites ? gray : mint);
     favs.setTextColor(favorites ? mint : gray);
     favs.setText("★  Favoriler  " + pins);

@@ -9,7 +9,7 @@ code="""package com.reqal.session;
 import java.util.*;
 import com.reqal.session.Wire.Fields;
 class Sim {
-static class SystemClock {static long elapsedRealtime(){return 5000;}}
+static class SystemClock {static long now=5000;static long elapsedRealtime(){return now;}}
 static class WebSocket {void cancel(){}}
 static class Store extends HashMap<String,Long>{
  Store edit(){return this;} Store remove(String k){super.remove(k);return this;}
@@ -27,7 +27,7 @@ Worker worker=new Worker();
 boolean ended,ready=true,blocked,loading,form,restoring,power,saved=true,remember=true;
 int guard,attempt,sid,retries,wanted,connections,starts,loads;
 long round,steam=11,keyJob,begin,verify,list,poll,lastRepair,lastQuery;
-int missed;
+int missed;byte[] request;
 String ticket="fixture",presence="",waiting="wait";
 Game active;
 Progress progress;
@@ -48,6 +48,7 @@ void test(){
  Game g=new Game(new Fields(new Wire().num(1,730).str(2,"CS2").toByteArray()));
  games.add(g);play(g);
  check(starts==1 && power && data.get("game")==730);
+ SystemClock.now+=12500;
  receive(757,new Wire().num(1,3).toByteArray());
  check(!power && active==null && wanted==730 && !ended);
  for(int i=0;i<1000;i++){
@@ -57,13 +58,17 @@ void test(){
  check(worker.q.get(reconnect)==60000);
  check(Recovery.restore(data.get("owner"),12,730)==0);
  check(Recovery.restore(data.get("owner"),11,730)==730);
- ready=true;steam=11;ws=new WebSocket();games.clear();resumeWhenReady();worker.run(30000);check(loads==1);
+ SystemClock.now+=600000;ready=true;steam=11;ws=new WebSocket();check(games.isEmpty());games=new ArrayList<>();resumeWhenReady();worker.run(30000);check(loads==1);
  games.add(g);resumeWhenReady();block(1);worker.run(1800);check(starts==1);
  block(0);resumeWhenReady();worker.run(1800);check(starts==2 && active==g && power);
+ SystemClock.now+=7500;check(progress.seconds(SystemClock.now)==20);
  block(1);check(active==null && wanted==730 && !power);
  block(0);play(null);worker.run(1800);check(starts==2 && wanted==0 && data.get("game")==null);
  play(g);play(null);check(!power && active==null && wanted==0);
- play(g);disconnect();check(ended && data.get("game")==null);
+ play(g);check(progress.seconds(SystemClock.now)==0);
+ block(1);block(0);games.clear();worker.run(1800);check(active==null);
+ games.add(g);resumeWhenReady();worker.run(1800);check(active==g);
+ disconnect();check(ended && data.get("game")==null);
  check(!Recovery.temporary(5)&&!Recovery.temporary(34)&&!Recovery.temporary(84));
  System.out.println("PASS 1000 retries, account binding, delayed library, block/resume, duplicate callbacks, stop, disconnect, terminal errors");
 }
