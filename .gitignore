@@ -1,0 +1,15 @@
+/tools/
+/classes/
+/out/
+/tests/com/
+*.class
+*.apk
+*.idsig
+*.p12
+*.keystore
+*.jks
+/pass
+.env*
+local.properties
+.idea/
+*.log

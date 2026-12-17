@@ -1,0 +1,76 @@
+"""Run the production transition methods using a fake clock, socket and preference store."""
+from pathlib import Path
+import subprocess,tempfile
+src=Path('src/Session.java').read_text()
+def part(a,b):
+ i=src.index(a)
+ return src[i:src.index(b,i)]
+code="""package com.reqal.session;
+import java.util.*;
+import com.reqal.session.Wire.Fields;
+class Sim {
+static class SystemClock {static long elapsedRealtime(){return 5000;}}
+static class WebSocket {void cancel(){}}
+static class Store extends HashMap<String,Long>{
+ Store edit(){return this;} Store remove(String k){super.remove(k);return this;}
+ Store putLong(String k,long v){put(k,v);return this;}
+ Store putInt(String k,int v){return putLong(k,v);} void commit(){}
+}
+Store data=new Store(); Store state(){return data;}
+static class Worker{
+ Map<Runnable,Long> q=new LinkedHashMap<>();
+ void postDelayed(Runnable r,long ms){q.put(r,ms);}
+ void removeCallbacks(Runnable r){q.remove(r);}
+ void run(long d){for(Runnable r:new ArrayList<>(q.keySet()))if(q.containsKey(r)&&q.get(r)==d){q.remove(r);r.run();}}
+}
+Worker worker=new Worker();
+boolean ended,ready=true,blocked,loading,form,restoring,power,saved=true,remember=true;
+int guard,attempt,sid,retries,wanted,connections,starts,loads;
+long round,steam=11,keyJob,begin,verify,list,poll,lastRepair,lastQuery;
+int missed;
+String ticket="fixture",presence="",waiting="wait";
+Game active;
+Progress progress;
+WebSocket ws=new WebSocket();
+List<Game> games=new ArrayList<>();
+void end(String s){ended=true;}void record(String s){}void awake(boolean b){power=b;}
+void show(String s){} void load(){loads++;} void connect(){connections++;}
+void checkPresence(){} void checkLater(Game g,long a,long b){}
+Wire header(){return new Wire();}
+void send(int n,Wire h,Wire b){if(n==742&&b.size()>0)starts++;}
+""" +part('  static class Game','  static final OkHttpClient')+part('  void select(', '  static volatile String last')+part('  void retry(String','  void restoreLogin')+part('  void pauseForOtherDevice','  void end(String')+"""
+void receive(int type,byte[] bytes){
+"""+part('    if (type == 757)','    if (type == 751')+"""
+}
+void block(int n){receive(9600,new Wire().num(2,n).toByteArray());}
+static void check(boolean b){if(!b)throw new AssertionError();}
+void test(){
+ Game g=new Game(new Fields(new Wire().num(1,730).str(2,"CS2").toByteArray()));
+ games.add(g);play(g);
+ check(starts==1 && power && data.get("game")==730);
+ receive(757,new Wire().num(1,3).toByteArray());
+ check(!power && active==null && wanted==730 && !ended);
+ for(int i=0;i<1000;i++){
+  worker.run(Recovery.delay(i)*1000L);check(connections==i+1 && !ended);
+  retry("offline");
+ }
+ check(worker.q.get(reconnect)==60000);
+ check(Recovery.restore(data.get("owner"),12,730)==0);
+ check(Recovery.restore(data.get("owner"),11,730)==730);
+ ready=true;steam=11;ws=new WebSocket();games.clear();resumeWhenReady();worker.run(30000);check(loads==1);
+ games.add(g);resumeWhenReady();block(1);worker.run(1800);check(starts==1);
+ block(0);resumeWhenReady();worker.run(1800);check(starts==2 && active==g && power);
+ block(1);check(active==null && wanted==730 && !power);
+ block(0);play(null);worker.run(1800);check(starts==2 && wanted==0 && data.get("game")==null);
+ play(g);play(null);check(!power && active==null && wanted==0);
+ play(g);disconnect();check(ended && data.get("game")==null);
+ check(!Recovery.temporary(5)&&!Recovery.temporary(34)&&!Recovery.temporary(84));
+ System.out.println("PASS 1000 retries, account binding, delayed library, block/resume, duplicate callbacks, stop, disconnect, terminal errors");
+}
+public static void main(String[] args){new Sim().test();}
+}
+"""
+with tempfile.TemporaryDirectory() as d:
+ p=Path(d)/'Sim.java';p.write_text(code)
+ subprocess.run(['java','-jar','tools/ecj.jar','-proc:none','-nowarn','-1.8','-cp','classes','-d',d,str(p)],check=True)
+ subprocess.run(['java','-cp',d+':classes','com.reqal.session.Sim'],check=True)

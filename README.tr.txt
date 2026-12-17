@@ -1,0 +1,37 @@
+ReqaL Steam Manager 0.7.0 • Android 10 ve sonrası • Bağımsız uygulama
+
+İlk giriş
+Steam’e bağlan düğmesine dokun, Steam hesap adını ve parolanı gir. Kendi telefonunda Beni hatırla seçili kalsın. Paylaşılan bir cihazda bu seçeneği kapat. Steam Guard ile yalnızca kendi başlattığın ReqaL Android isteğini onayla. Kimseyle kodunu veya şifreni paylaşma.
+
+Hesap ve bağlantı
+• Beni hatırla seçildiğinde Steam hesap adı, SteamID ve yeniden giriş anahtarı Android Keystore anahtarı kullanılarak AES-256-GCM ile şifrelenir. Şifre ile doğrulama kodu diske yazılmaz.
+• Uygulamayı açtığında kayıtlı anahtarla giriş denenir. Steam yeniden doğrulama isteyebilir. Cihaz verileri temizlenirse veya uygulama kaldırılırsa kayıt kaybolur.
+• Kütüphanede sağ üstteki hesap baş harfine dokunarak kayıt durumunu kontrol edebilirsin. Çıkış yap ile kayıt ve anahtar cihazdan silinir. Diğer cihazlardaki Steam oturumlarına dokunulmaz.
+• Bağlantıyı kes bildirim eylemi hizmeti durdurur, kayıtlı oturum silinmez. Durdur düğmesi oyun bildirimini durdurur.
+• Beni hatırla açıksa seçili oyun aynı hesap için cihazda saklanır. Android hizmeti bellek nedeniyle kapatırsa yeniden başlatılmasını ister. Android yeniden başlatmazsa uygulamayı açınca devam etmeyi dener. Telefonu yeniden başlattığında uygulamayı aç. Kayıt kapalıysa işlem sonlandığında yeniden giriş gerekir.
+• Durdur, İptal, Bağlantıyı kes ve Çıkış yap seçili oyunu unutturur. Çıkış yap kayıtlı girişi de siler. Oyunu bitirmek için uygulamadaki Durdur düğmesini kullan. Android üzerinden zorla durdurma kayıtları silmez.
+• Aktif oyun ya da hatırlanan oturum varsa geçici hatalarda 2, 4, 8, 16, 32 ve ardından 60 saniyelik beklemelerle tekrar dener. Hesap ve oyun kontrol edilir. Diğer cihazda oyun varsa Steam engeli kaldırana kadar bekler. Steam erişimi reddederse veya oturumu iptal ederse durabilir. Kesinti saat kazandırmaz. Yerel sayaç yeni bağlantıda yeniden başlar.
+• Hesabım ekranındaki Son kesinti satırında uygulamanın gördüğü son olay ve saat bulunur. Pil ayarları telefonun uygulama bilgi sayfasını açar. Oyun sırasında ekran kapalıyken işlemcinin çalışmasını isteyen bir kilit kullanılır. Pil tüketimi artabilir. Android ağ erişimini askıya alabilir.
+
+Kütüphane
+• Açılışta tüm oyunlar küçük simgelerle listelenir. Kayıtlı sıralama yoksa A – Z kullanılır. Büyük kapak yalnızca oyun seçildiğinde açılır.
+• Kapaklar Steam görsel sunucularından yüklenir. Oyun kimliğiyle istenen kapaklarda oturum bilgisi kullanılmaz. Bulunamayan kapak için simge veya ReqaL logosu görünür.
+• Yıldız ile favorilerini seç. Sıralama ve favoriler Steam hesabına göre cihazda tutulur. Çıkış yapınca bu tercihler ile kapak önbelleği kalır. Uygulama verilerini temizlemek bunları da siler.
+• Kütüphanede sağ üstteki yenile düğmesi oyun durumunu ve süreleri sorgular. Yerel sayaç ve Steam’in kaydettiği süre ayrı gösterilir. Steam farkı, Steam’in döndürdüğü oyun süresi toplamındaki değişikliktir ve gecikebilir. Oyun kimliğinin eşleşmesi süre artışını garanti etmez.
+• Yapay oyun süresi Steam kurallarına aykırıdır. Hesap kısıtlamasına yol açabilir. https://store.steampowered.com/agreement/
+
+Build (Linux, Java 21, bash, zip, unzip)
+In tools/ unpack Android build-tools_r35_linux.zip as android-15 and platform-35_r02.zip as android-35 from https://dl.google.com/android/repository/ . Put Eclipse compiler org.eclipse.jdt:ecj:3.39.0 in tools/ecj.jar. Libraries in lib/ are Apache 2.0. Steam wire field references from https://github.com/SteamDatabase/Protobufs/tree/master/steam . No official Steam endorsement.
+Generate a personal signing key locally. It will not update an APK signed with another key.
+umask 077
+openssl rand -hex 28 > pass
+keytool -genkeypair -alias reqal -keyalg RSA -keysize 3072 -validity 10000 -keystore signer.p12 -storepass:file pass -dname "CN=Local Build"
+bash build.sh
+java -jar tools/ecj.jar -nowarn -proc:none -1.8 -cp classes -d tests tests/Check.java
+java -cp 'tests:classes:lib/*' com.reqal.session.Check
+Offline tests exercise message framing, parsing and authentication with generated test keys. This build has not been tested on a live Steam account.
+Optional 20-minute local JVM test with synthetic data (no Steam credentials required):
+java -jar tools/ecj.jar -nowarn -proc:none -1.8 -cp classes -d tests tests/Soak.java
+java -cp 'tests:classes:lib/*' com.reqal.session.Soak
+
+Offline recovery simulation after build (Python 3): python3 tests/reconnect.py
