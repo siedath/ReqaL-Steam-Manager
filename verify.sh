@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 set -eu
-sha256sum -c checksums.txt
+if [[ ${REQAL_COMPILER:-ecj} == javac ]]; then
+  grep '  lib/' checksums.txt | sha256sum -c -
+  compiler=(javac -source 8 -target 8)
+else
+  sha256sum -c checksums.txt
+  compiler=(java -jar tools/ecj.jar -1.8)
+fi
 bash build.sh
-java -jar tools/ecj.jar -nowarn -proc:none -1.8 -cp classes -d tests tests/*.java
+"${compiler[@]}" -nowarn -proc:none -encoding UTF-8 -cp classes -d tests tests/*.java
 for suite in Check Regression; do
   java -cp 'tests:classes:lib/*' "com.reqal.session.$suite"
 done

@@ -1,6 +1,6 @@
 """Run the production transition methods using a fake clock, socket and preference store."""
 from pathlib import Path
-import subprocess,tempfile
+import subprocess,tempfile,os
 src=Path('src/Session.java').read_text()
 def part(a,b):
  i=src.index(a)
@@ -77,5 +77,6 @@ public static void main(String[] args){new Sim().test();}
 """
 with tempfile.TemporaryDirectory() as d:
  p=Path(d)/'Sim.java';p.write_text(code)
- subprocess.run(['java','-jar','tools/ecj.jar','-proc:none','-nowarn','-1.8','-cp','classes','-d',d,str(p)],check=True)
+ compiler=['javac','-source','8','-target','8'] if os.getenv('REQAL_COMPILER')=='javac' else ['java','-jar','tools/ecj.jar','-1.8']
+ subprocess.run(compiler+['-proc:none','-nowarn','-encoding','UTF-8','-cp','classes','-d',d,str(p)],check=True)
  subprocess.run(['java','-cp',d+':classes','com.reqal.session.Sim'],check=True)

@@ -44,6 +44,8 @@ fi
 bash verify.sh
 ~~~
 
+For a full JDK installation you can skip the ECJ download and its checksum step. Run `REQAL_COMPILER=javac bash verify.sh` to use the same offline compiler path as GitHub Actions. This still verifies both bundled libraries.
+
 ## Offline checks
 
 ~~~bash
