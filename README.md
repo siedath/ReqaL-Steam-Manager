@@ -1,5 +1,14 @@
 # ReqaL Steam Manager
 
+## Windows desktop preview
+
+[Windows x64 download and release notes](https://github.com/siedath/ReqaL-Steam-Manager/releases/tag/windows-v1.0.0) · [Setup, privacy and build instructions](desktop/README.md)
+
+The portable Windows 10/11 application uses a separate window. It supports Steam Guard, library search, favorites, single-game sessions, local statistics and a deals feed. No administrator privileges are needed. The EXE is unsigned and has not been tested on a physical Windows machine.
+
+## Android
+
+
 An unofficial Android client for browsing a Steam library and tracking a single game session. Written in Java for Android 10 and later. Switch between Turkish and English from the sign-in screen or the library. [Türkçe kılavuz](README.tr.txt)
 
 > **Account risk** — ReqaL can report a game as running without launching it. Valve prohibits artificially inflating playtime under [section 4.C of the Steam Subscriber Agreement](https://store.steampowered.com/agreement/#4). This can lead to account restrictions or termination. You can review the code and run the offline tests without signing in.

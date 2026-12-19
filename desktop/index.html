@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="tr">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>ReqaL Steam Manager</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #0e131b;
+      color: #edf2fb;
+      font:
+        15px "Segoe UI",
+        sans-serif;
+      --accent: #74e6c4;
+      --line: #28333f;
+      color-scheme: dark;
+    }
+    button,
+    input,
+    select,
+    a {
+      font: inherit;
+      color: inherit;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 11px 15px;
+      background: #19232f;
+      text-decoration: none;
+    }
+    button,
+    a,
+    select {
+      cursor: pointer;
+    }
+    button:hover,
+    a:hover {
+      background: #263544;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    input:focus,
+    select:focus,
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+    }
+    .primary,
+    .primary:hover {
+      background: var(--accent);
+      color: #072721;
+      font-weight: 650;
+    }
+    .primary:hover {
+      filter: brightness(1.09);
+    }
+    .brand,
+    .flex,
+    header,
+    .item,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand {
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: -0.5px;
+    }
+    .mark {
+      background: var(--accent);
+      color: #0e1821;
+      border-radius: 11px;
+      font: bold 25px Arial;
+      padding: 7px 12px;
+    }
+    small,
+    p,
+    #status,
+    #note {
+      color: #a7b6c9;
+      line-height: 1.6;
+    }
+    header {
+      padding: 16px 4%;
+      border-bottom: 1px solid var(--line);
+      background: #101822;
+      flex-wrap: wrap;
+    }
+    .right {
+      margin-left: auto;
+    }
+    #status:before {
+      content: "";
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 8px;
+      background: currentColor;
+    }
+    main {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 26px 4%;
+    }
+    h1 {
+      font-size: 30px;
+      letter-spacing: -1px;
+      margin: 12px 0;
+    }
+    h2 {
+      font-size: 19px;
+      margin: 0;
+    }
+    #entry {
+      max-width: 420px;
+      margin: 5vh auto;
+      background: #141e2a;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 30px;
+    }
+    #entry input:not([type="checkbox"]),
+    #entry button {
+      width: 100%;
+      margin: 8px 0 16px;
+    }
+    input {
+      min-width: 0;
+      background: #0f1620;
+    }
+    input[type="checkbox"] {
+      accent-color: var(--accent);
+    }
+    [hidden] {
+      display: none !important;
+    }
+    nav {
+      gap: 6px;
+      margin: 16px 0;
+    }
+    nav button {
+      background: none;
+      border-color: transparent;
+      color: #adbdd0;
+    }
+    nav .on {
+      color: var(--accent);
+      background: #183233;
+    }
+    #session {
+      background: linear-gradient(105deg, #153537, #152531 55%, #192338);
+      border: 1px solid #295052;
+      border-radius: 15px;
+      padding: 22px 24px;
+      flex-wrap: wrap;
+    }
+    #clock {
+      font-size: 28px;
+      letter-spacing: 1px;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    #bar {
+      margin: 14px 0;
+      flex-wrap: wrap;
+    }
+    #search {
+      flex: 1;
+      min-width: 160px;
+    }
+    .item {
+      border-bottom: 1px solid var(--line);
+      padding: 13px 4px;
+      gap: 18px;
+    }
+    .item:hover {
+      background: #131c26;
+    }
+    .item img {
+      width: 116px;
+      height: 54px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: #202a36;
+    }
+    .name {
+      flex: 1;
+      overflow-wrap: anywhere;
+      font-weight: 600;
+    }
+    .hours {
+      color: #b8c7d8;
+      font-variant-numeric: tabular-nums;
+    }
+    .star {
+      padding: 7px;
+      background: none;
+      border: none;
+      font-size: 22px;
+      color: var(--accent);
+    }
+    #stop {
+      background: #502d36;
+      border-color: #72424a;
+    }
+    #list {
+      min-height: 80px;
+    }
+    #summary {
+      color: var(--accent);
+      font-size: 20px;
+    }
+    #note {
+      font-size: 13px;
+    }
+    #warning {
+      color: #ffbf8b;
+    }
+    #pages {
+      margin: 20px 0;
+      justify-content: center;
+    }
+    #count {
+      font-weight: 400;
+      color: #a2b3c9;
+      font-size: 18px;
+    }
+    footer {
+      margin: 24px 0;
+      font-size: 12px;
+      color: #8192a9;
+    }
+    #status {
+      font-size: 14px;
+    }
+    #quit {
+      background: none;
+    }
+    @media (max-width: 760px) {
+      .item img {
+        width: 70px;
+        height: 40px;
+      }
+      .item {
+        gap: 7px;
+        font-size: 13px;
+      }
+      button,
+      select,
+      a {
+        padding: 9px;
+      }
+      .brand {
+        font-size: 16px;
+      }
+      #status {
+        order: 5;
+        width: 100%;
+      }
+      nav {
+        flex-wrap: wrap;
+      }
+      .hours {
+        max-width: 72px;
+      }
+      #session {
+        padding: 14px;
+      }
+      .item img {
+        display: none;
+      }
+    }
+  </style>
+  <header>
+    <div class="brand"><span class="mark">R</span>ReqaL Steam Manager</div>
+    <span id="status"></span><button class="right" id="lang">EN</button
+    ><button id="logout" hidden></button><button id="quit"></button>
+  </header>
+  <main>
+    <div id="warning" role="alert"></div>
+    <section id="entry">
+      <h1 id="heading"></h1>
+      <p id="hint"></p>
+      <form id="login" autocomplete="off">
+        <label id="userlabel" for="user"></label
+        ><input id="user" maxlength="128" required autocomplete="off" /><label
+          id="pwlabel"
+          for="pw"
+        ></label
+        ><input
+          type="password"
+          id="pw"
+          required
+          maxlength="240"
+          autocomplete="off"
+        /><label
+          ><input type="checkbox" id="keep" />
+          <span id="remember"></span></label
+        ><button class="primary" id="sign"></button>
+      </form>
+      <form id="verify" hidden>
+        <input
+          id="code"
+          placeholder="A1B2C"
+          autocomplete="one-time-code"
+          maxlength="5"
+          pattern="[A-Za-z0-9]{5}"
+          required
+        /><button class="primary" id="confirm"></button>
+      </form>
+      <small id="risk"></small>
+    </section>
+    <section id="desk" hidden>
+      <div class="flex" id="session">
+        <div>
+          <small id="caption"></small>
+          <h2 id="current"></h2>
+        </div>
+        <strong class="right" id="clock"></strong><button id="stop"></button>
+      </div>
+      <nav>
+        <button id="library"></button><button id="favorites"></button
+        ><button id="stats"></button><button id="offers"></button>
+      </nav>
+      <div class="flex">
+        <h1 id="title"></h1>
+        <span id="count"></span><button class="right" id="refresh"></button>
+      </div>
+      <div id="bar" class="flex">
+        <input id="search" type="search" /><select id="sort">
+          <option></option>
+          <option>A – Z</option>
+        </select>
+      </div>
+      <div id="summary"></div>
+      <p id="note"></p>
+      <div id="list"></div>
+      <div class="flex" id="pages">
+        <button id="prev">←</button><span id="page"></span
+        ><button id="next">→</button>
+      </div>
+    </section>
+    <footer>
+      ReqaL Desktop &nbsp; / &nbsp; 1.0.0 &nbsp; · &nbsp; Windows x64
+<details><summary>Lisanslar / Licenses</summary><pre style="white-space:pre-wrap">go
+Copyright 2009 The Go Authors.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google LLC nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+&quot;AS IS&quot; AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+sys
+Copyright 2009 The Go Authors.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * Neither the name of Google LLC nor the names of its
+contributors may be used to endorse or promote products derived from
+this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+&quot;AS IS&quot; AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+websocket
+Copyright (c) 2013 The Gorilla WebSocket Authors. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+  Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+  Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot; AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+</pre></details>
+    </footer>
+  </main>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id),
+      put = (id, v) => ($(id).textContent = v),
+      show = (id, b) => ($(id).hidden = !b);
+    let token = location.hash.slice(1) || sessionStorage.getItem("session");
+    sessionStorage.setItem("session", token);
+    history.replaceState(null, "", "/");
+    let en = navigator.language.slice(0, 2) !== "tr",
+      v = { Status: "connecting" },
+      games = [],
+      tab = "library",
+      page = 0,
+      offers = null,
+      last = "",
+      fav = new Set(),
+      who = "",
+      busy = false;
+    const tr = (a, b) => (en ? b : a);
+    const ws = new WebSocket("ws://" + location.host + "/ui");
+    function send(Action, data = {}) {
+      if (ws.readyState === 1) ws.send(JSON.stringify({ Action, ...data }));
+    }
+    ws.onopen = () => ws.send(token);
+    ws.onclose = () => {
+      show("desk", false);
+      show("entry", false);
+      show("logout", false);
+      put(
+        "status",
+        tr(
+          "Pencere kapandı. EXE’yi yeniden aç.",
+          "Session closed. Reopen the EXE.",
+        ),
+      );
+      $("pw").value = "";
+      $("code").value = "";
+    };
+    function duration(s) {
+      return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60]
+        .map((n) => String(n).padStart(2, "0"))
+        .join(":");
+    }
+    function words() {
+      let map = {
+        login: ["Steam ile giriş", "Steam sign-in"],
+        connecting: ["Bağlanıyor…", "Connecting…"],
+        guard: ["Steam onayı bekleniyor", "Awaiting Steam approval"],
+        badCode: ["Kod geçersiz. Tekrar dene.", "Invalid code. Try again."],
+        online: ["Steam bağlı", "Connected"],
+        playing: ["Steam oyunu doğruladı", "Game confirmed by Steam"],
+        waiting: [
+          "Oyun doğrulaması bekleniyor",
+          "Waiting for game confirmation",
+        ],
+        rejected: [
+          "Giriş reddedildi. Bilgilerini kontrol et.",
+          "Sign-in rejected. Check your details.",
+        ],
+        expired: ["Tekrar giriş yap", "Sign in again"],
+        blocked: ["Başka bir cihazda oyun açık", "Playing on another device"],
+        retry: ["Yeniden bağlanılıyor…", "Reconnecting…"],
+        network: ["Steam bağlantısı kurulamadı", "Could not connect to Steam"],
+        ended: ["Steam oturumu sonlandırdı", "Steam ended this session"],
+        loading: ["Kütüphane yükleniyor…", "Loading library…"],
+        listError: ["Kütüphane alınamadı", "Library unavailable"],
+        userlabel: ["Hesap adı", "Account name"],
+        pwlabel: ["Şifre", "Password"],
+        remember: [
+          "Bu Windows hesabında hatırla",
+          "Remember on this Windows account",
+        ],
+        sign: ["Giriş yap", "Sign in"],
+        confirm: ["Doğrula", "Verify"],
+        risk: [
+          "Oynamadan süre bildirmek Steam hesap kısıtlamalarına yol açabilir.",
+          "Reporting playtime without playing may result in Steam account restrictions.",
+        ],
+        quit: ["Kapat", "Quit"],
+        library: ["Kütüphane", "Library"],
+        favorites: ["Favoriler", "Favorites"],
+        stats: ["İstatistikler", "Statistics"],
+        offers: ["Fırsatlar", "Deals"],
+        refresh: ["Yenile", "Refresh"],
+        stop: ["Durdur", "Stop"],
+      };
+      for (let k in map)
+        if ($(k) && k !== "login" && k !== "guard") put(k, map[k][+en]);
+      put("lang", en ? "TR" : "EN");
+      put("status", (map[v.Status] || map.connecting)[+en]);
+      $("status").style.color = v.Error ? "#ffba8e" : v.Match ? "#74e6c4" : "";
+      put(
+        "warning",
+        v.BadSave
+          ? tr("Yerel kayıt işleminde hata.", "Local storage error.")
+          : "",
+      );
+      let auth = v.Status === "login" || v.Error,
+        desk = v.Ready || v.Status === "retry" || (!!v.Account && !auth);
+      show("entry", !desk);
+      show("desk", desk);
+      show("login", auth);
+      show("verify", [2, 3].includes(v.Guard));
+      show("logout", !auth || !!v.Account);
+      put(
+        "logout",
+        desk || v.Account ? tr("Çıkış yap", "Sign out") : tr("İptal", "Cancel"),
+      );
+      put(
+        "heading",
+        v.Guard ? "Steam Guard" : auth ? map.login[+en] : map.connecting[+en],
+      );
+      put(
+        "hint",
+        v.Guard === 2
+          ? tr("E-posta kodunu gir.", "Enter your email code.")
+          : v.Guard === 3
+            ? tr("Mobil doğrulayıcı kodunu gir.", "Enter the mobile code.")
+            : v.Guard === 4
+              ? tr("Steam uygulamasından onayla.", "Approve in Steam.")
+              : v.Guard === 5
+                ? tr("E-postadan onayla.", "Approve by email.")
+                : auth
+                  ? tr(
+                      "Şifren uygulama tarafından kaydedilmez.",
+                      "ReqaL does not save your password.",
+                    )
+                  : "",
+      );
+      if (!desk) return;
+      put(
+        "caption",
+        v.Wanted
+          ? tr("Doğrulanan oturum süresi", "Confirmed session time")
+          : tr("Bağlı hesap", "Account"),
+      );
+      put(
+        "current",
+        v.Wanted
+          ? games.find((g) => g.ID === v.Wanted)?.Name || "Steam"
+          : v.Account,
+      );
+      put(
+        "clock",
+        v.Wanted ? duration(v.Seconds) : games.length + tr(" oyun", " games"),
+      );
+      show("stop", !!v.Wanted);
+      for (let k of ["library", "favorites", "stats", "offers"])
+        $(k).className = tab === k ? "on" : "";
+      put("title", map[tab][+en]);
+      $("search").placeholder = tr("Oyun ara…", "Search games…");
+      $("sort").options[0].text = tr("En çok oynanan", "Most played");
+      show("bar", tab !== "offers");
+      show("sort", tab !== "stats");
+    }
+    function node(tag, cls, text) {
+      let n = document.createElement(tag);
+      n.className = cls;
+      n.textContent = text;
+      return n;
+    }
+    const fold = (s) =>
+      s
+        .toLowerCase()
+        .replaceAll("ı", "i")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    function draw() {
+      words();
+      let list = $("list");
+      list.replaceChildren();
+      put("note", "");
+      put("summary", "");
+      put("count", "");
+      show("pages", false);
+      if (tab === "offers") {
+        put(
+          "note",
+          busy
+            ? tr("Yükleniyor…", "Loading…")
+            : offers === null
+              ? tr("Fırsatlar alınamadı.", "Deals unavailable.")
+              : !offers.length
+                ? tr("Şu anda uygun fırsat yok.", "No eligible offers.")
+                : tr(
+                    "GamerPower · Steam’de fiyatı kontrol edip kendin ekle.",
+                    "GamerPower · Check the price and claim on Steam.",
+                  ),
+        );
+        for (let name of offers || []) {
+          let row = node("div", "item", ""),
+            a = node("a", "", tr("Steam’de ara", "Find on Steam"));
+          a.href =
+            "https://store.steampowered.com/search/?term=" +
+            encodeURIComponent(name);
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          row.append(node("span", "name", name));
+          if (games.filter((g) => fold(g.Name) === fold(name)).length === 1)
+            row.append(
+              node(
+                "small",
+                "",
+                tr("Aldın · ad eşleşti", "Owned · title match"),
+              ),
+            );
+          row.append(a);
+          list.append(row);
+        }
+        return;
+      }
+      let totals = v.Totals || {},
+        stat = tab === "stats",
+        arr = games.filter(
+          (g) =>
+            (tab !== "favorites" || fav.has(g.ID)) &&
+            (!stat || totals[g.ID]) &&
+            fold(g.Name).includes(fold($("search").value)),
+        );
+      if (stat) {
+        arr.sort((a, b) => totals[b.ID] - totals[a.ID]);
+        put(
+          "summary",
+          tr("Bu bilgisayarda toplam · ", "Local total · ") +
+            duration(Object.values(totals).reduce((a, b) => a + b, 0)),
+        );
+        put(
+          "note",
+          tr(
+            "Yalnızca Steam tarafından doğrulanan masaüstü oturumları.",
+            "Only confirmed desktop sessions.",
+          ),
+        );
+      } else if ($("sort").selectedIndex)
+        arr.sort((a, b) => a.Name.localeCompare(b.Name, en ? "en" : "tr"));
+      put("count", arr.length);
+      if (!arr.length)
+        put("note", tr("Gösterilecek oyun yok.", "No games to show."));
+      let pages = Math.ceil(arr.length / 30);
+      page = Math.max(0, Math.min(page, pages - 1));
+      show("pages", pages > 1);
+      put("page", page + 1 + " / " + pages);
+      $("prev").disabled = !page;
+      $("next").disabled = page + 1 >= pages;
+      for (let g of arr.slice(page * 30, page * 30 + 30)) {
+        let row = node("div", "item", ""),
+          img = new Image(),
+          star = node("button", "star", fav.has(g.ID) ? "★" : "☆");
+        img.loading = "lazy";
+        img.alt = "";
+        img.src =
+          "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/" +
+          g.ID +
+          "/header.jpg";
+        star.title = tr("Favori", "Favorite");
+        star.onclick = () => {
+          send("favorite", { ID: g.ID });
+        };
+        row.append(
+          star,
+          img,
+          node("span", "name", g.Name),
+          node(
+            "span",
+            "hours",
+            stat
+              ? duration(totals[g.ID])
+              : Math.floor(g.Minutes / 60) +
+                  tr(" sa ", " h ") +
+                  (g.Minutes % 60) +
+                  tr(" dk", " min"),
+          ),
+        );
+        if (!stat) {
+          let b = node(
+            "button",
+            v.Wanted === g.ID ? "primary" : "",
+            v.Wanted === g.ID
+              ? tr("Seçili", "Selected")
+              : tr("Başlat", "Start"),
+          );
+          b.disabled = !!v.Wanted || !v.Ready || v.Blocked;
+          b.onclick = () => send("play", { ID: g.ID });
+          row.append(b);
+        }
+        list.append(row);
+      }
+    }
+    async function loadDeals() {
+      if (busy) return;
+      busy = true;
+      draw();
+      try {
+        let r = await fetch("/deals", { headers: { "X-Reqal": token } });
+        if (!r.ok) throw Error();
+        offers = await r.json();
+      } catch {
+        offers = null;
+      } finally {
+        busy = false;
+        draw();
+      }
+    }
+    ws.onmessage = (e) => {
+      v = JSON.parse(e.data);
+      if (who !== v.Account) {
+        who = v.Account;
+        fav.clear();
+        games = [];
+        page = 0;
+        tab = "library";
+        $("search").value = "";
+        $("user").value = "";
+      }
+      fav = new Set(Object.keys(v.Favorites || {}).map(Number));
+      if (v.Games) games = v.Games;
+      let key = [
+        JSON.stringify(v.Favorites),
+        v.Status,
+        v.Guard,
+        v.Wanted,
+        v.Blocked,
+        v.Ready,
+        v.Account,
+        v.BadSave,
+        tab === "stats" ? v.Seconds : 0,
+      ].join("|");
+      if (last !== key || v.Games) {
+        last = key;
+        draw();
+      } else if (v.Wanted) put("clock", duration(v.Seconds));
+    };
+    $("login").onsubmit = (e) => {
+      e.preventDefault();
+      send("login", {
+        User: $("user").value,
+        Password: $("pw").value,
+        Keep: $("keep").checked,
+      });
+      $("pw").value = "";
+    };
+    $("verify").onsubmit = (e) => {
+      e.preventDefault();
+      send("guard", { Code: $("code").value.toUpperCase() });
+      $("code").value = "";
+    };
+    $("lang").onclick = () => {
+      en = !en;
+      document.documentElement.lang = en ? "en" : "tr";
+      draw();
+    };
+    $("quit").onclick = () => {
+      send("quit");
+      window.close();
+    };
+    $("logout").onclick = () => {
+      send("logout");
+      $("code").value = "";
+      $("keep").checked = false;
+    };
+    $("stop").onclick = () => send("stop");
+    $("refresh").onclick = () =>
+      tab === "offers" ? loadDeals() : send("refresh");
+    for (let k of ["library", "favorites", "stats", "offers"])
+      $(k).onclick = () => {
+        tab = k;
+        page = 0;
+        $("search").value = "";
+        if (k === "offers" && !offers) loadDeals();
+        else draw();
+      };
+    $("search").oninput = $("sort").onchange = () => {
+      page = 0;
+      draw();
+    };
+    $("prev").onclick = () => {
+      page--;
+      draw();
+      scrollTo(0, 0);
+    };
+    $("next").onclick = () => {
+      page++;
+      draw();
+      scrollTo(0, 0);
+    };
+    words();
+  </script>
+</html>

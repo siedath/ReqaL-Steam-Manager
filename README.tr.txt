@@ -1,5 +1,13 @@
 ReqaL Steam Manager 1.0.0 • Android 10 ve sonrası • Bağımsız uygulama
 
+Windows 10/11 x64 ön sürümü
+https://github.com/siedath/ReqaL-Steam-Manager/releases/tag/windows-v1.0.0
+
+EXE dosyasını yönetici izni vermeden aç. Edge penceresini açık veya simge durumunda tut. Pencereyi kapatınca oturum kısa süre sonra durur. Beni hatırla seçeneği oturumu Windows hesabına bağlı olarak şifreler. Çıkış yap seçeneği kayıtlı oturumu kaldırır. İstatistikler bu bilgisayarda tutulur. Fırsatları Steam üzerinde kendin onayla.
+Windows dosyası dijital olarak imzalanmadı. Gerçek Windows ve Steam hesabı testleri henüz yapılmadı. Yapay oyun süresi hesabının kısıtlanmasına yol açabilir.
+
+Android
+
 0.9.0, 0.10.0, 0.10.1 veya 0.10.2 üzerine kurabilirsin. Alt menüde İstatistikler bölümüne dokun. Bugünün süresini, son yedi günü ve oyunlara göre dağılımı görebilirsin.
 0.10.0 toplamı korunur. Günlük ve oyun bazlı ölçüm 0.10.1 ile başlar. Oyun kimliği eşleştiğinde süre bu cihazda hesap bazında tutulur. Yeni doğrulama gelmezse en fazla 90 saniye sayılır. Steam toplamı tüm cihazları kapsar.
 

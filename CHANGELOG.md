@@ -1,5 +1,10 @@
 # Changes
 
+## Windows 1.0.0 preview
+
+- Add a portable x64 application with Turkish and English navigation, Steam Guard, optional DPAPI session storage, favorites, game status, recovery, local statistics and deals.
+- Keep the Android package and stable update channel unchanged.
+
 ## 1.0.0
 
 - Open directly in Library and add navigation, compact mode, themes and connection diagnostics.
