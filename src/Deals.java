@@ -50,10 +50,21 @@ public final class Deals extends JobService {
   }
 
   // Never follow a URL from the feed into an arbitrary site or pass a Steam credential.
-  private static void store(Main m, String link, String title, TextView row) {
+  private static void visit(Main m, String url) {
+    m.returningFromStore = true;
+    open(m,url);
+  }
+
+  private static void store(Main m, String link, String title, String price, TextView row, LinearLayout cards) {
+    String known = Offer.steamPage(prefs(m).getString("page."+link,link));
+    if (!known.isEmpty()) {
+      Journal.visit(m,known,title,price);
+      visit(m,known);
+      return;
+    }
     String search = "https://store.steampowered.com/search/?term="+Uri.encode(title);
     if (!link.matches("https://www[.]gamerpower[.]com/open/[a-zA-Z0-9_-]{1,160}")) {
-      open(m,search);
+      visit(m,search);
       return;
     }
     row.setEnabled(false);
@@ -64,11 +75,12 @@ public final class Deals extends JobService {
               .newCall(new Request.Builder().url(link).build()).execute()) {
         if (r.isRedirect()) page=Offer.steamPage(r.header("Location"));
       } catch(Exception ignored) {}
+      if (!page.isEmpty()) prefs(m).edit().putString("page."+link,page).apply();
       String url=page.isEmpty()?search:page;
       m.runOnUiThread(()->{
         row.setEnabled(true);
         row.setAlpha(1f);
-        if (row.isAttachedToWindow() && row.hasWindowFocus() && !m.isFinishing()) open(m,url);
+        if (cards.isAttachedToWindow() && cards.hasWindowFocus() && !m.isFinishing()) { Journal.visit(m,url,title,price); visit(m,url); }
       });
     });
   }
@@ -112,30 +124,84 @@ public final class Deals extends JobService {
     m.add(box,provider,6);
     TextView status=m.label(L.t("Kontrol ediliyor…","Checking…"),14,m.muted,false);
     m.add(box,status,14);
+    LinearLayout cards=m.box(false);
+    m.add(box,cards,0);
     AlertDialog dialog=new AlertDialog.Builder(m).setView(scroll)
+        .setNeutralButton(L.t("Eşitle","Sync"),null)
         .setNegativeButton(L.t("Kapat","Close"),null).show();
     dialog.getWindow().setBackgroundDrawable(m.shape(m.panel));
+    Shelf shelf=new Shelf(m,status,cards);
+    dialog.getButton(-3).setOnClickListener(v->m.syncOffers());
+    m.updateOffers=shelf;
+    dialog.setOnDismissListener(d->{ if(m.updateOffers==shelf) m.updateOffers=null; });
     queue.execute(()->{
       try {
         JSONArray list=fetch();
         m.runOnUiThread(()->{
           if (!dialog.isShowing() || m.isFinishing() || m.isDestroyed()) return;
-          status.setText(list.length()==0 ? L.t("Şu an eşleşen fırsat yok.","No matching offers right now.")
-              : L.t("Steam’de açmak için dokun","Tap to open Steam"));
-          for(int i=0;i<list.length();i++) {
-            JSONObject item=list.optJSONObject(i);
-            String name=item.optString("name");
-            TextView row=m.label(name+"  ↗\n"+item.optString("price")+"   →   $0",16,m.ink,true);
-            row.setBackgroundResource(R.drawable.stats);
-            row.setPadding(m.dp(16),m.dp(12),m.dp(16),m.dp(12));
-            row.setOnClickListener(v->store(m,item.optString("link"),name,row));
-            m.add(box,row,10);
-          }
+          shelf.list=list;
+          shelf.run();
+          if (list.length()>0) m.syncOffers();
         });
       } catch(Exception e) {
         m.runOnUiThread(()->status.setText(L.t("Fırsatlar alınamadı. Daha sonra tekrar dene.","Offers unavailable. Try again later.")));
       }
     });
+  }
+
+  // Rebuild only when Steam replaces its immutable library snapshot or sync state changes.
+  private static final class Shelf implements Runnable {
+    final Main m;
+    final TextView status;
+    final LinearLayout cards;
+    JSONArray list;
+    List<Session.Game> previous;
+    boolean syncing;
+    Shelf(Main m,TextView status,LinearLayout cards) {
+      this.m=m;
+      this.status=status;
+      this.cards=cards;
+    }
+    public void run() {
+      if (list==null) return;
+      Session s=Session.live;
+      boolean ready=s!=null && s.ready && !s.ended;
+      boolean loading=ready && s.loading;
+      List<Session.Game> games=ready ? s.games : Collections.emptyList();
+      if (previous==games && syncing==loading) return;
+      previous=games;
+      syncing=loading;
+      cards.removeAllViews();
+      Set<Integer> ids=new HashSet<>();
+      Map<String,Integer> names=new HashMap<>();
+      for(Session.Game g:games) {
+        ids.add(g.id);
+        String key=g.name.trim().toLowerCase(Locale.ROOT);
+        names.put(key,names.getOrDefault(key,0)+1);
+      }
+      int owned=0;
+      for(int i=0;i<list.length();i++) {
+        JSONObject item=list.optJSONObject(i);
+        String title=item.optString("name"),link=item.optString("link");
+        String page=prefs(m).getString("page."+link,link);
+        Offer.Match match=Offer.owned(page,title,ids,names);
+        boolean claimed=match!=Offer.Match.NONE;
+        if (claimed) owned++;
+        String subtitle=claimed ? L.t("✓  Aldın","✓  Owned") +
+            (match==Offer.Match.TITLE ? L.t("  ·  Ad eşleşmesi","  ·  Title match") : "  ·  Steam")
+            : item.optString("price")+"   →   $0";
+        TextView row=m.label(title+(claimed?"":"  ↗")+"\n"+subtitle,16,claimed?m.mint:m.ink,true);
+        row.setBackgroundResource(R.drawable.stats);
+        row.setPadding(m.dp(16),m.dp(12),m.dp(16),m.dp(12));
+        if (match!=Offer.Match.ID) row.setOnClickListener(v->store(m,link,title,item.optString("price"),row,cards));
+        m.add(cards,row,10);
+      }
+      status.setText(list.length()==0 ? L.t("Şu an eşleşen fırsat yok.","No matching offers right now.")
+          : !ready ? L.t("Sahip olduklarını görmek için giriş yap.","Sign in to see owned games.")
+          : loading ? L.t("Kütüphane eşitleniyor…","Syncing library…")
+          : s.lastSync==0 ? L.t("Kütüphane bekleniyor","Waiting for library")
+          : L.t("Kütüphanende   ","In your library   ")+owned+" / "+list.length());
+    }
   }
 
   private volatile Future<?> pending;

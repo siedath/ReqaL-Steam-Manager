@@ -12,6 +12,7 @@ import org.json.*;
 
 public class Session extends Service {
   static volatile Session live;
+  final Journal journal=new Journal();
   volatile boolean remember, saved, saveError;
   private String ticket = "";
   private long expected;
@@ -366,6 +367,12 @@ public class Session extends Service {
     if (game != null) {
       String id = "played."+game.id;
       edit.putLong(id,p.getLong(id,0)+delta);
+      String prefix="dailyGame."+game.id+".";
+      edit.putLong(prefix+day,p.getLong(prefix+day,0)+today);
+      if(delta>today) {
+        String prev=prefix+day.minusDays(1);
+        edit.putLong(prev,p.getLong(prev,0)+delta-today);
+      }
     }
     edit.apply();
   }
@@ -383,6 +390,7 @@ public class Session extends Service {
   void retry(String reason) {
     if (ended) return;
     measure(false);
+    journal.down();
     record(reason);
     awake(false);
     if (ticket.isEmpty() || !Recovery.keepTrying(wanted, remember, retries)) {
@@ -650,6 +658,10 @@ public class Session extends Service {
 
   String presence = "";
 
+  void conflict() {
+    if(active!=null) Journal.alert(this,"session",1,"ReqaL",L.t("Başka cihazda oyun açıldı.","A game opened on another device."));
+  }
+
   void checkPresence() {
     if (ready && !ended && active != null) send(815, header(), Presence.query(steam));
   }
@@ -719,6 +731,7 @@ public class Session extends Service {
     if (type == 9600) {
       blocked = new Fields(bytes).n(2) != 0;
       if (blocked) {
+        conflict();
         record("Başka cihazda oyun açık");
         ++round;
         if (active != null) pauseForOtherDevice();
@@ -766,6 +779,7 @@ public class Session extends Service {
           saveError = true;
         }
       }
+      journal.up();
       ready = true;
       retries = 0;
       restoring = false;
@@ -877,6 +891,7 @@ public class Session extends Service {
         if (game.minutes >= 0) total = Math.max(0L,total) + game.minutes;
       android.content.SharedPreferences shelf = getSharedPreferences("shelf"+steam,0);
       shelf.edit().putLong("library",total).apply();
+      journal.sample(this,shelf,games);
       resumeWhenReady();
       if (progress != null) {
         int now = -1;

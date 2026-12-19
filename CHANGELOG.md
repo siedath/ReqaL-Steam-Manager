@@ -1,5 +1,17 @@
 # Changes
 
+## 1.0.0
+
+- Open directly in Library and add navigation, compact mode, themes and connection diagnostics.
+- Track playtime goals, monthly activity and changes in Steam totals.
+- Add an editable claim history, public wishlist lookup, price targets and optional library valuation.
+- Add device authentication, encrypted local backups and signer checks for updates.
+- Extend offline regression coverage for backups, offers, version comparisons and recovery.
+
+## 0.10.2
+
+- Mark owned offers and refresh the library after store visits. Distinguish title matches from Steam app IDs.
+
 ## 0.10.1
 
 - Move statistics into the library and retire the launcher widget. Keep local totals and split new time by game and calendar day.

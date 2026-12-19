@@ -1,9 +1,15 @@
-ReqaL Steam Manager 0.10.1 • Android 10 ve sonrası • Bağımsız uygulama
+ReqaL Steam Manager 1.0.0 • Android 10 ve sonrası • Bağımsız uygulama
 
-0.9.0 veya 0.10.0 üzerine kurabilirsin. Kütüphanede İstatistikler kartına dokun. Bugünün süresini, son yedi günü ve oyunlara göre dağılımı görebilirsin.
+0.9.0, 0.10.0, 0.10.1 veya 0.10.2 üzerine kurabilirsin. Alt menüde İstatistikler bölümüne dokun. Bugünün süresini, son yedi günü ve oyunlara göre dağılımı görebilirsin.
 0.10.0 toplamı korunur. Günlük ve oyun bazlı ölçüm 0.10.1 ile başlar. Oyun kimliği eşleştiğinde süre bu cihazda hesap bazında tutulur. Yeni doğrulama gelmezse en fazla 90 saniye sayılır. Steam toplamı tüm cihazları kapsar.
 
+Ana sayfadan bağlantıyı izle. Hedef belirlemek için kütüphanede oyuna basılı tut. Tahmin son yedi güne dayanır. Steam süre farkı ilk ölçümden itibaren tüm cihazları kapsar.
+Mağaza ziyaretinden sonraki 24 saat içinde kütüphaneye giren uygun oyunlar Kazandıklarım listesine eklenebilir. Hatalı kayıtları silebilirsin. Fiyatlar Türkiye mağazasında dolar üzerinden izlenir. Görülen en düşük fiyat yalnızca kayıtlı ölçümleri kapsar. Kütüphane değeri harcama tutarını göstermez. İstek listesi sorgusu Steam kimliğini, isteğe bağlı değer taraması oyun kimliklerini Steam’e gönderir.
+Uygulama kilidi arka plan oturumunu durdurmaz. Şifreli yedeği geri yüklemek kayıtları birleştirir. Giriş bilgileri yedeklenmez. Yedek parolanı sakla. Güncelleme denetimi GitHub’a bağlanır. Android kurulumu öncesinde sürüm, paket ve imza kontrol edilir.
+1.0.0 çevrimdışı testlerden geçti. Canlı Steam hesabı ve fiziksel cihaz testi yapılmadı.
+
 Fırsatlar
+Kütüphanendeki oyunlar Aldın olarak görünür. Steam kimliği yoksa yalnızca tek bir tam ad eşleşmesi kabul edilir ve kartta belirtilir. Bu işaret oyunun nasıl edinildiğini göstermez. Mağazadan dönünce kütüphane yenilenir. Gerekirse Eşitle düğmesine dokun.
 Fırsatlar → Yeni fırsatları bildir seçeneğiyle saatlik kontrolü aç. Android bu kontrolleri geciktirebilir. Yeniden başlatma izni, isteğe bağlı takvimi korur. GamerPower.com üzerinden alınan fırsatlar Steam hesabı bilgisi içermez. Filtre, daha önce ücretli olup kalıcı olarak verildiği belirtilen oyunları arar. Eksik veya yanlış sonuç olabilir. Oyuna dokununca Steam sayfası ya da mağaza araması açılır. Fiyatı ve bölgeyi kontrol edip oyunu kendin ekle.
 Günlük süre sınırı ve ücretli üyelik yoktur. TR / EN ile dili değiştirebilirsin.
 Ağ geri döndüğünde bekleyen oyun için bağlantı yeniden denenir. Kesintisiz çalışma garantisi yoktur.

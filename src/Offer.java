@@ -10,6 +10,19 @@ final class Offer {
     return match.matches() ? "https://store.steampowered.com/app/"+match.group(1)+"/" : "";
   }
 
+  enum Match { NONE, ID, TITLE }
+
+  static Match owned(String page, String title, java.util.Set<Integer> ids,
+      java.util.Map<String,Integer> names) {
+    String canonical = steamPage(page);
+    if (!canonical.isEmpty()) {
+      long id = Long.parseLong(canonical.split("/")[4]);
+      return id <= Integer.MAX_VALUE && ids.contains((int)id) ? Match.ID : Match.NONE;
+    }
+    String name = title.trim().toLowerCase(Locale.ROOT);
+    return !name.isEmpty() && names.getOrDefault(name,0)==1 ? Match.TITLE : Match.NONE;
+  }
+
   static String title(String raw, String description, String price) {
     String d = (raw+" "+description).toLowerCase(Locale.ROOT);
     if (!price.matches("[$][0-9]{1,5}([.][0-9]{1,2})?") ||

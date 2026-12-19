@@ -9,6 +9,18 @@ public class FeatureCheck {
     check(Timeline.todayMillis(now,zone,3000)==3000);
     check(Timeline.duration(59000,false).equals("59 sn"));
     check(Timeline.duration(3600000,true).equals("1 h 0 min"));
+    java.util.Set<Integer> ids=java.util.Collections.singleton(730);
+    java.util.Map<String,Integer> names=new java.util.HashMap<>();
+    names.put("test",1);
+    String store="https://store.steampowered.com/app/";
+    check(Offer.owned(store+"730/","Other",ids,names)==Offer.Match.ID);
+    check(Offer.owned(store+"731/","Test",ids,names)==Offer.Match.NONE);
+    check(Offer.owned(""," TEST ",ids,names)==Offer.Match.TITLE);
+    check(Offer.owned("","Test Deluxe",ids,names)==Offer.Match.NONE);
+    names.put("test",2);
+    check(Offer.owned("","Test",ids,names)==Offer.Match.NONE);
+    check(Offer.owned(store+"730/","Test",java.util.Collections.emptySet(),names)==Offer.Match.NONE);
+    System.out.println("PASS ownership: exact ID, mismatched ID, title, edition, ambiguity and account change");
     Meter m = new Meter();
     check(m.sample(500,true)==0);
     check(m.sample(60500,true)==60000);

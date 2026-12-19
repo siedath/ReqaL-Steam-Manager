@@ -10,11 +10,57 @@ import android.widget.*;
 import java.util.*;
 
 public class Main extends Activity {
-  final int bg = 0xff0b121b,
+  int bg = 0xff0b121b,
       panel = 0xff192633,
       ink = 0xfff4f8fc,
       muted = 0xffa4b6c7,
       mint = 0xff76ebc6;
+  int deep=0xff153834, page=1;
+  volatile Hub hub;
+  Backup backup=new Backup(this);
+  boolean unlocked, authenticating, offerRequested;
+  SharedPreferences prefs(){return getSharedPreferences("preferences",0);}
+  void go(int target){
+    clearLibrary(); hub=null; page=target; draw();
+  }
+  public void onBackPressed(){
+    if(page!=1 && unlocked) go(1); else super.onBackPressed();
+  }
+  void authenticate(boolean toggle){
+    if(authenticating) return;
+    if(!getSystemService(android.app.KeyguardManager.class).isDeviceSecure()){
+      Toast.makeText(this,t("Önce cihaz kilidini ayarla.","Set a device lock first."),1).show();return;
+    }
+    authenticating=true;
+    new android.hardware.biometrics.BiometricPrompt.Builder(this)
+      .setTitle("ReqaL Steam Manager").setDeviceCredentialAllowed(true).build()
+      .authenticate(new CancellationSignal(),getMainExecutor(),new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback(){
+        public void onAuthenticationError(int code,CharSequence msg){
+          authenticating=false;
+          if(!isFinishing()) Toast.makeText(Main.this,msg,0).show();
+        }
+        public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult r){
+          authenticating=false;
+          if(isFinishing()||isDestroyed()) return;
+          if(toggle) {
+            prefs().edit().putBoolean("lock",!prefs().getBoolean("lock",false)).apply();
+            go(4);
+          } else {unlocked=true;enter();}
+        }
+      });
+  }
+  protected void onActivityResult(int code,int result,Intent data){
+    super.onActivityResult(code,result,data);
+    backup.result(code,result,data);
+  }
+  protected void onStop(){
+    super.onStop();
+    if(prefs().getBoolean("lock",false) && !authenticating && !isChangingConfigurations()){
+      unlocked=false;
+      clearLibrary();hub=null;root.removeAllViews();
+      if(!backup.picking) finish();
+    }
+  }
   LinearLayout root;
   LibraryView library;
   boolean autoTried;
@@ -32,7 +78,7 @@ public class Main extends Activity {
         .setPositiveButton(
             L.t("Çıkış yap", "Sign out"),
             (d, w) -> {
-              query = "";
+              page=1; hub=null; query = "";
               favTab = false;
               autoTried = true;
               if (s != null && !s.ended) s.worker.post(s::signOut);
@@ -122,7 +168,7 @@ public class Main extends Activity {
 
   TextView btn(String s, boolean main, Runnable action) {
     TextView v = label(s, 15, main ? bg : ink, true);
-    android.graphics.drawable.Drawable fill = shape(main ? 0xff76ebc6 : panel);
+    android.graphics.drawable.Drawable fill = shape(main ? mint : panel);
     v.setBackground(
         new android.graphics.drawable.RippleDrawable(
             android.content.res.ColorStateList.valueOf(0x28ffffff), fill, null));
@@ -139,6 +185,11 @@ public class Main extends Activity {
     L.en =
         getSharedPreferences("preferences", 0)
             .getBoolean("en", !Locale.getDefault().getLanguage().equals("tr"));
+    int theme=prefs().getInt("theme",0);
+    if(theme%2==1){bg=0xff000000;panel=0xff141617;}
+    if(theme==2){mint=0xff91ceff;deep=0xff153859;}
+    if(theme==3){mint=0xffffc36b;deep=0xff493119;}
+    unlocked=!prefs().getBoolean("lock",false);
     getWindow().setStatusBarColor(bg);
     getWindow().setNavigationBarColor(bg);
     root = box(false);
@@ -166,19 +217,46 @@ public class Main extends Activity {
   void handleOffer(Intent intent) {
     if ("com.reqal.manager.DEALS".equals(intent.getAction())) {
       intent.setAction(null);
-      Deals.show(this);
+      offerRequested=true;
+      if(unlocked && hasWindowFocus()) enter();
     }
+  }
+
+  Runnable updateOffers;
+  boolean returningFromStore;
+
+  void syncOffers() {
+    Session s = Session.live;
+    if (s != null && s.ready && !s.ended && s.worker != null)
+      s.worker.post(s::load);
   }
 
   public void onResume() {
     super.onResume();
+    if(!unlocked) {
+      getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+      root.removeAllViews();
+      add(root,btn(t("Kilidi aç","Unlock"),true,()->authenticate(false)),48);
+      authenticate(false);
+      return;
+    }
+    enter();
+  }
+  void enter(){
     Session.refresh = refresh;
+    h.removeCallbacks(tick);
+    if (returningFromStore) {
+      returningFromStore = false;
+      syncOffers();
+    }
     draw();
     if (!autoTried && Session.live == null && Vault.exists(this)) {
       autoTried = true;
       launch();
     }
     tick.run();
+    if(offerRequested){offerRequested=false;Deals.show(this);}
+    backup.resume();
   }
 
   public void onPause() {
@@ -197,7 +275,10 @@ public class Main extends Activity {
         public void run() {
           Session s = Session.live;
           Progress sample = s == null ? null : s.progress;
+          if (!unlocked || isFinishing()) return;
+          if (hub!=null) hub.tick();
           if (library != null) library.updateTotal();
+          if (updateOffers != null) updateOffers.run();
           if (timer != null && sample != null) timer.setText(clock(sample));
           h.postDelayed(this, 1000);
         }
@@ -246,9 +327,16 @@ public class Main extends Activity {
   }
 
   void draw() {
+    if(!unlocked || isFinishing() || isDestroyed()) return;
     Session s = Session.live;
     if (s != null && s.ready && !s.ended) {
-      getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+      if(!prefs().getBoolean("lock",false)) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+      if(prefs().getBoolean("lock",false)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+      if(page!=1){
+        if(hub==null || hub.s!=s || hub.snapshot!=s.games) hub=new Hub(this,s);
+        else hub.tick();
+        return;
+      }
       if (library != null && library.s == s) {
         library.refresh();
         return;
@@ -258,8 +346,9 @@ public class Main extends Activity {
       return;
     }
     clearLibrary();
+    hub=null;
     if (s != null && !s.ready) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-    else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    else if(!prefs().getBoolean("lock",false)) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     root.removeAllViews();
     timer = null;
     LinearLayout top = box(true);
@@ -272,7 +361,7 @@ public class Main extends Activity {
     deals.setOnClickListener(v -> Deals.show(this));
     top.addView(deals,dp(80),dp(48));
     if (getResources().getConfiguration().screenWidthDp >= 390)
-      top.addView(label("0.10.1    ", 13, muted, false));
+      top.addView(label("1.0.0    ", 13, muted, false));
     top.addView(language());
     add(root, top, 0);
     {

@@ -4,13 +4,23 @@ An unofficial Android client for browsing a Steam library and tracking a single 
 
 > **Account risk** — ReqaL can report a game as running without launching it. Valve prohibits artificially inflating playtime under [section 4.C of the Steam Subscriber Agreement](https://store.steampowered.com/agreement/#4). This can lead to account restrictions or termination. You can review the code and run the offline tests without signing in.
 
-[What changed in 0.10.1](CHANGELOG.md) · [Recovery testing discussion](https://github.com/siedath/ReqaL-Steam-Manager/issues/1)
+[What changed in 1.0.0](CHANGELOG.md) · [Recovery testing discussion](https://github.com/siedath/ReqaL-Steam-Manager/issues/1)
 
-## Installing 0.10.1
+## Installing 1.0.0
 
-Install over 0.9.0 or 0.10.0 with the same signing certificate. Tap **Statistics** in the library to see local session estimates, today, the last seven days, and totals by game. The cumulative counter carries over from 0.10.0. Detailed tracking begins with 0.10.1. Matching game reports expire after 90 seconds. Steam library playtime across devices is shown separately. Data is local to each account.
+Install over 0.9.0, 0.10.0, 0.10.1 or 0.10.2 with the same signing certificate. Tap **Statistics** in the navigation bar to see local session estimates, today, the last seven days, and totals by game. The cumulative counter carries over from 0.10.0. Detailed tracking begins with 0.10.1. Matching game reports expire after 90 seconds. Steam library playtime across devices is shown separately. Data is local to each account.
+
+## Using 1.0.0
+
+Open Home to check connection health. Long-press a game in Library to set a goal. Estimates use the past seven days. Statistics shows monthly activity and changes in Steam totals since the first baseline. A delayed Steam update can affect these numbers.
+
+Deals can record a likely claim when a previously absent game appears in your library within 24 hours of a store visit. You still claim the game on Steam. The archive is editable and does not prove a purchase. Price alerts use Steam store data for Türkiye in USD. Public wishlist lookup sends your Steam ID to Steam. The optional library scan requests store details by app ID. Observed lows only cover sampled prices. Library values exclude missing prices and do not represent spending or resale value.
+
+Use the app lock to require device authentication on return. Background sessions can continue. Encrypted backups merge supported local records and exclude login credentials. Keep the backup password safe. The update checker contacts GitHub and checks the package identity, version and signer before handing installation to Android.
 
 ## Free game alerts
+
+Deals refreshes the library on open and on return from the store. Tap Sync to retry. Owned indicates library membership regardless of acquisition method. Steam app IDs take precedence. When no ID is available, a unique exact title match is labeled separately.
 
 Open **Deals** to check the public [GamerPower](https://www.gamerpower.com/) feed. Enable notifications there for roughly hourly checks when Android allows network access. The boot permission keeps this optional schedule across restarts. It does not start a game. The feed receives no Steam credentials. A tap checks the provider's redirect and opens a Steam app page or searches the official store. Check eligibility and the final price before adding the game yourself. ReqaL never claims licenses. The filter looks for paid games advertised as free to keep and excludes common trials. It can miss offers or include inaccurate listings. Dollar amounts come from the feed and may differ from local prices.
 
@@ -68,7 +78,7 @@ python3 tests/reconnect.py
 java -cp 'tests:classes:lib/*' com.reqal.manager.Soak
 ~~~
 
-The APK is signed locally. A local build cannot update an installation signed with a different key. The recovery test runs selected service methods with a simulated scheduler, network and preference store. It cannot verify Android process recovery or live Steam behavior. Version 0.10.1 has not completed an end-to-end live Steam test.
+The APK is signed locally. A local build cannot update an installation signed with a different key. The recovery test runs selected service methods with a simulated scheduler, network and preference store. It cannot verify Android process recovery or live Steam behavior. Version 1.0.0 has not completed an end-to-end live Steam test.
 
 ## Contributing
 

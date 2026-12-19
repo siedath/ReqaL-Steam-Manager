@@ -33,11 +33,7 @@ final class LibraryView {
   final LinearLayout bar, bannerText;
   final LinearLayout sessionBar;
   final EditText search;
-  final int mint = 0xff76ebc6,
-      white = 0xfff4f8fc,
-      gray = 0xffa4b6c7,
-      dark = 0xff0b121b,
-      surface = 0xff192633;
+  final int mint, white, gray, dark, surface;
   int order;
   boolean favorites;
   Progress previous;
@@ -268,6 +264,7 @@ final class LibraryView {
 
   LibraryView(Main activity, Session session) {
     m = activity;
+    mint=m.mint; white=m.ink; gray=m.muted; dark=m.bg; surface=m.panel;
     s = session;
     prefs = m.getSharedPreferences("shelf" + s.steam, 0);
     favorites = m.favTab;
@@ -289,7 +286,7 @@ final class LibraryView {
     gift.setContentDescription(L.t("Fırsatlar","Deals"));
     gift.setBackgroundColor(Color.TRANSPARENT);
     top.addView(gift,dp(44),dp(44));
-    gift.setOnClickListener(v->Deals.show(m));
+    gift.setOnClickListener(v->m.go(2));
     top.addView(m.language());
     TextView refresh =
         tap(
@@ -323,7 +320,7 @@ final class LibraryView {
     status.setEllipsize(TextUtils.TruncateAt.END);
     add(m.root, status, 5);
     dashboard = row();
-    dashboard.setBackgroundResource(R.drawable.stats);
+    dashboard.setBackground(m.gradient(m.deep,m.panel,18));
     pad(dashboard,14,10);
     LinearLayout metric = col();
     add(metric,text(L.t("İstatistikler  ›","Statistics  ›"),12,mint,true),0);
@@ -332,9 +329,9 @@ final class LibraryView {
     totalTime.setAutoSizeTextTypeUniformWithConfiguration(12,22,1,android.util.TypedValue.COMPLEX_UNIT_SP);
     metric.addView(totalTime,-1,dp(31));
     updateTotal();
-    metric.setOnClickListener(v->Statistics.show(m,prefs,s.games));
+    metric.setOnClickListener(v->m.go(3));
     dashboard.addView(metric,grow());
-    TextView offers = tap(L.t("Fırsatlar","Deals"),14,()->Deals.show(m));
+    TextView offers = tap(L.t("Fırsatlar","Deals"),14,()->m.go(2));
     offers.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.gift,0,0,0);
     offers.setCompoundDrawablePadding(dp(7));
     offers.setBackground(bg(0xff24464a,14));
@@ -389,7 +386,7 @@ final class LibraryView {
     chips.addView(all, grow());
     chips.addView(favs, grow());
     mode = new ImageButton(m);
-    mode.setBackground(m.shape(0xff192633));
+    mode.setBackground(m.shape(surface));
     mode.setScaleType(ImageView.ScaleType.CENTER);
     chips.addView(mode, dp(44), dp(44));
     add(m.root, chips, 7);
@@ -457,6 +454,8 @@ final class LibraryView {
         });
     m.root.setFocusableInTouchMode(true);
     m.root.requestFocus();
+    list.setOnItemLongClickListener((parent,v,i,id)->{Hub.goal(m,prefs,shown.get(i));return true;});
+    Hub.nav(m);
     m.root.addOnLayoutChangeListener(layout);
     refresh();
   }
@@ -466,8 +465,10 @@ final class LibraryView {
   void resize() {
     int height = m.root.getHeight() - m.root.getPaddingBottom() - m.root.getPaddingTop();
     boolean small = height > 0 && height < dp(445);
+    if(m.root.getChildCount()==0)return;
+    m.root.getChildAt(m.root.getChildCount()-1).setVisibility(small || search.hasFocus()?View.GONE:View.VISIBLE);
     gift.setVisibility(search.hasFocus() ? View.VISIBLE : View.GONE);
-    dashboard.setVisibility(search.hasFocus() ? View.GONE : View.VISIBLE);
+    dashboard.setVisibility(small || search.hasFocus() ? View.GONE : View.VISIBLE);
     boolean hide = (s.active == null && s.wanted == 0) || search.hasFocus() || small;
     bar.setVisibility(search.hasFocus() && small ? View.GONE : View.VISIBLE);
     sessionBar.setVisibility(hide ? View.GONE : View.VISIBLE);
@@ -546,8 +547,8 @@ final class LibraryView {
         add(view, info, 1);
         return;
       }
-      view.setBackground(bg(0xff131e29,15));
-      pad(view, 10, 8);
+      view.setBackground(bg(m.panel,15));
+      pad(view, 10, prefs.getBoolean("compact",false)?1:8);
       clip(cover, 10);
       view.addView(cover, dp(54), dp(46));
       name.setMaxLines(2);
