@@ -1,5 +1,17 @@
 # Changes
 
+## 0.10.1
+
+- Move statistics into the library and retire the launcher widget. Keep local totals and split new time by game and calendar day.
+- Add a seven-day chart and tests for sessions crossing midnight.
+
+## 0.10.0
+
+- Add per-account session estimates and a home screen widget with separate Steam library playtime.
+- Introduce optional hourly GamerPower notifications and manual claiming through the Steam store.
+- Refresh the bilingual library, search controls, sign-in art and compact layouts.
+- Test stale samples, interrupted sessions, giveaway filtering and Steam URL validation.
+
 ## 0.9.0
 
 - Switch between Turkish and English and save list or cover view per account.

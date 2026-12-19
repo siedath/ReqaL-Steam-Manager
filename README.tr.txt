@@ -1,6 +1,10 @@
-ReqaL Steam Manager 0.9.0 • Android 10 ve sonrası • Bağımsız uygulama
+ReqaL Steam Manager 0.10.1 • Android 10 ve sonrası • Bağımsız uygulama
 
-Bu sürüm ayrı kurulur. Eski uygulamadaki bağlantıyı kesip yeni uygulamada tekrar giriş yap. Favoriler otomatik taşınmaz.
+0.9.0 veya 0.10.0 üzerine kurabilirsin. Kütüphanede İstatistikler kartına dokun. Bugünün süresini, son yedi günü ve oyunlara göre dağılımı görebilirsin.
+0.10.0 toplamı korunur. Günlük ve oyun bazlı ölçüm 0.10.1 ile başlar. Oyun kimliği eşleştiğinde süre bu cihazda hesap bazında tutulur. Yeni doğrulama gelmezse en fazla 90 saniye sayılır. Steam toplamı tüm cihazları kapsar.
+
+Fırsatlar
+Fırsatlar → Yeni fırsatları bildir seçeneğiyle saatlik kontrolü aç. Android bu kontrolleri geciktirebilir. Yeniden başlatma izni, isteğe bağlı takvimi korur. GamerPower.com üzerinden alınan fırsatlar Steam hesabı bilgisi içermez. Filtre, daha önce ücretli olup kalıcı olarak verildiği belirtilen oyunları arar. Eksik veya yanlış sonuç olabilir. Oyuna dokununca Steam sayfası ya da mağaza araması açılır. Fiyatı ve bölgeyi kontrol edip oyunu kendin ekle.
 Günlük süre sınırı ve ücretli üyelik yoktur. TR / EN ile dili değiştirebilirsin.
 Ağ geri döndüğünde bekleyen oyun için bağlantı yeniden denenir. Kesintisiz çalışma garantisi yoktur.
 

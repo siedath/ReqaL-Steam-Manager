@@ -4,11 +4,15 @@ An unofficial Android client for browsing a Steam library and tracking a single 
 
 > **Account risk** — ReqaL can report a game as running without launching it. Valve prohibits artificially inflating playtime under [section 4.C of the Steam Subscriber Agreement](https://store.steampowered.com/agreement/#4). This can lead to account restrictions or termination. You can review the code and run the offline tests without signing in.
 
-[What changed in 0.9.0](CHANGELOG.md) · [Recovery testing discussion](https://github.com/siedath/ReqaL-Steam-Manager/issues/1)
+[What changed in 0.10.1](CHANGELOG.md) · [Recovery testing discussion](https://github.com/siedath/ReqaL-Steam-Manager/issues/1)
 
-## Installing 0.9.0
+## Installing 0.10.1
 
-This release uses a new Android application ID, `com.reqal.manager`, and installs separately. Disconnect the old client first. Sign in again to create a new local session. The previous app retains its own preferences and favorites.
+Install over 0.9.0 or 0.10.0 with the same signing certificate. Tap **Statistics** in the library to see local session estimates, today, the last seven days, and totals by game. The cumulative counter carries over from 0.10.0. Detailed tracking begins with 0.10.1. Matching game reports expire after 90 seconds. Steam library playtime across devices is shown separately. Data is local to each account.
+
+## Free game alerts
+
+Open **Deals** to check the public [GamerPower](https://www.gamerpower.com/) feed. Enable notifications there for roughly hourly checks when Android allows network access. The boot permission keeps this optional schedule across restarts. It does not start a game. The feed receives no Steam credentials. A tap checks the provider's redirect and opens a Steam app page or searches the official store. Check eligibility and the final price before adding the game yourself. ReqaL never claims licenses. The filter looks for paid games advertised as free to keep and excludes common trials. It can miss offers or include inaccurate listings. Dollar amounts come from the feed and may differ from local prices.
 
 There are no payments, subscriptions or daily time limits. ReqaL requests network state access to shorten a pending retry when the default network becomes available. It does not start a game on a network change. After a reboot or a force stop, reopen the app. Neither uninterrupted service nor credited hours are guaranteed.
 
@@ -64,7 +68,7 @@ python3 tests/reconnect.py
 java -cp 'tests:classes:lib/*' com.reqal.manager.Soak
 ~~~
 
-The APK is signed locally. A local build cannot update an installation signed with a different key. The recovery test runs selected service methods with a simulated scheduler, network and preference store. It cannot verify Android process recovery or live Steam behavior. Version 0.9.0 has not completed an end-to-end live Steam test.
+The APK is signed locally. A local build cannot update an installation signed with a different key. The recovery test runs selected service methods with a simulated scheduler, network and preference store. It cannot verify Android process recovery or live Steam behavior. Version 0.10.1 has not completed an end-to-end live Steam test.
 
 ## Contributing
 

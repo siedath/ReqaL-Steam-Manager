@@ -34,6 +34,7 @@ Game active;
 Progress progress;
 WebSocket ws=new WebSocket();
 List<Game> games=new ArrayList<>();
+void measure(boolean matched){}
 void end(String s){ended=true;}void record(String s){}void awake(boolean b){power=b;}
 void show(String s){} void load(){loads++;} void connect(){connections++;}
 void checkPresence(){} void checkLater(Game g,long a,long b){}

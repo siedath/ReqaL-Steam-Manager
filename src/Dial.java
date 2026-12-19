@@ -7,7 +7,7 @@ import android.view.View;
 final class Dial extends View {
   private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Path body = new Path();
-  private static final int ink=0xff161717, paper=0xffe6e1d5, orange=0xffff7037;
+  private static final int ink=0xff0b1721, paper=0xffdef3ef, orange=0xff76ebc6;
   Dial(Context c) {
     super(c);
     body.moveTo(-64,-39); body.lineTo(64,-39);

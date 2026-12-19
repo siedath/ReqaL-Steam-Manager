@@ -10,11 +10,11 @@ import android.widget.*;
 import java.util.*;
 
 public class Main extends Activity {
-  final int bg = 0xff111212,
-      panel = 0xff212221,
-      ink = 0xfff6f4ee,
-      muted = 0xffb8b8b2,
-      mint = 0xffff8956;
+  final int bg = 0xff0b121b,
+      panel = 0xff192633,
+      ink = 0xfff4f8fc,
+      muted = 0xffa4b6c7,
+      mint = 0xff76ebc6;
   LinearLayout root;
   LibraryView library;
   boolean autoTried;
@@ -56,13 +56,12 @@ public class Main extends Activity {
     android.text.SpannableString flags = new android.text.SpannableString("TR    EN");
     int begin = L.en ? 6 : 0;
     flags.setSpan(new android.text.style.ForegroundColorSpan(mint), begin, begin + 2, 0);
-    TextView switcher = label("", 13, 0xffb8b8b2, true);
+    TextView switcher = label("", 13, 0xffa4b6c7, true);
     switcher.setText(flags);
     switcher.setContentDescription(L.en ? "Switch to Turkish" : "İngilizceye geç");
     switcher.setGravity(Gravity.CENTER);
     switcher.setLetterSpacing(.055f);
     switcher.setPadding(dp(8), 0, dp(6), 0);
-    switcher.setMinHeight(dp(42));
     switcher.setMinHeight(dp(48));
     switcher.setOnClickListener(
         v -> {
@@ -91,7 +90,7 @@ public class Main extends Activity {
 
   GradientDrawable shape(int c) {
     GradientDrawable d = new GradientDrawable();
-    d.setCornerRadius(dp(7));
+    d.setCornerRadius(dp(14));
     d.setColor(c);
     if (c != 0) d.setStroke(dp(1), 0x13ffffff);
     return d;
@@ -123,7 +122,7 @@ public class Main extends Activity {
 
   TextView btn(String s, boolean main, Runnable action) {
     TextView v = label(s, 15, main ? bg : ink, true);
-    android.graphics.drawable.Drawable fill = shape(main ? 0xffff804a : panel);
+    android.graphics.drawable.Drawable fill = shape(main ? 0xff76ebc6 : panel);
     v.setBackground(
         new android.graphics.drawable.RippleDrawable(
             android.content.res.ColorStateList.valueOf(0x28ffffff), fill, null));
@@ -136,6 +135,7 @@ public class Main extends Activity {
 
   public void onCreate(Bundle b) {
     super.onCreate(b);
+    getSharedPreferences("widget",0).edit().clear().apply();
     L.en =
         getSharedPreferences("preferences", 0)
             .getBoolean("en", !Locale.getDefault().getLanguage().equals("tr"));
@@ -155,6 +155,19 @@ public class Main extends Activity {
           return w;
         });
     setContentView(root);
+    handleOffer(getIntent());
+  }
+
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    handleOffer(intent);
+  }
+
+  void handleOffer(Intent intent) {
+    if ("com.reqal.manager.DEALS".equals(intent.getAction())) {
+      intent.setAction(null);
+      Deals.show(this);
+    }
   }
 
   public void onResume() {
@@ -184,6 +197,7 @@ public class Main extends Activity {
         public void run() {
           Session s = Session.live;
           Progress sample = s == null ? null : s.progress;
+          if (library != null) library.updateTotal();
           if (timer != null && sample != null) timer.setText(clock(sample));
           h.postDelayed(this, 1000);
         }
@@ -253,7 +267,12 @@ public class Main extends Activity {
     logo.setImageResource(R.drawable.mark);
     top.addView(logo, dp(38), dp(38));
     top.addView(label("  ReqaL", 22, ink, true), new LinearLayout.LayoutParams(0, -2, 1));
-    top.addView(label("0.9.0" + "    ", 13, muted, false));
+    TextView deals = label(L.t("Fırsatlar","Deals"),14,mint,true);
+    deals.setGravity(Gravity.CENTER);
+    deals.setOnClickListener(v -> Deals.show(this));
+    top.addView(deals,dp(80),dp(48));
+    if (getResources().getConfiguration().screenWidthDp >= 390)
+      top.addView(label("0.10.1    ", 13, muted, false));
     top.addView(language());
     add(root, top, 0);
     {

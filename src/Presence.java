@@ -3,6 +3,7 @@ package com.reqal.manager;
 import com.reqal.manager.Wire.Fields;
 
 final class Presence {
+  static final String MATCH = "Steam · Oyun kimliği eşleşti";
   static final String NO_GAME = "Steam · Çevrimiçi, oyun doğrulanmadı";
 
   static Wire online() {
@@ -24,7 +25,7 @@ final class Presence {
       if (f.numbers.containsKey(2) && (state == 0 || state == 7))
         return "Steam · Çevrimdışı veya görünmez";
       if (game != 0 && game != app) return "Steam · Farklı oyun bildirildi";
-      if (game == app && app > 0) return "Steam · Oyun kimliği eşleşti";
+      if (game == app && app > 0) return MATCH;
       if (state > 0) return NO_GAME;
       if ((response.n(1) & 1) != 0) return "Steam · Çevrimiçi durum doğrulanmadı";
     }

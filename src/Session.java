@@ -344,7 +344,34 @@ public class Session extends Service {
     return START_STICKY;
   }
 
+  private final Meter meter = new Meter();
+
+  synchronized void measure(boolean matched) {
+    long delta = meter.sample(SystemClock.elapsedRealtime(), matched && !ended);
+    if (delta <= 0 || steam <= 0) return;
+    android.content.SharedPreferences p = getSharedPreferences("shelf"+steam,0);
+    java.time.Instant now = java.time.Instant.now();
+    java.time.ZoneId zone = java.time.ZoneId.systemDefault();
+    java.time.LocalDate day = now.atZone(zone).toLocalDate();
+    long today = Timeline.todayMillis(now,zone,delta);
+    String key = Timeline.key(day);
+    android.content.SharedPreferences.Editor edit = p.edit()
+        .putLong("ms",p.getLong("ms",0)+delta)
+        .putLong(key,p.getLong(key,0)+today);
+    if (delta>today) {
+      String previous = Timeline.key(day.minusDays(1));
+      edit.putLong(previous,p.getLong(previous,0)+delta-today);
+    }
+    Game game = active;
+    if (game != null) {
+      String id = "played."+game.id;
+      edit.putLong(id,p.getLong(id,0)+delta);
+    }
+    edit.apply();
+  }
+
   void signOut() {
+    measure(false);
     select(0);
     ticket = "";
     saved = false;
@@ -355,6 +382,7 @@ public class Session extends Service {
 
   void retry(String reason) {
     if (ended) return;
+    measure(false);
     record(reason);
     awake(false);
     if (ticket.isEmpty() || !Recovery.keepTrying(wanted, remember, retries)) {
@@ -650,6 +678,7 @@ public class Session extends Service {
     if (type == 766 && active != null && ready) {
       String result = Presence.read(bytes, steam, active.id);
       if (result != null) {
+        measure(Presence.MATCH.equals(result));
         if (Presence.NO_GAME.equals(result) && !blocked && active.id == wanted) {
           long now = SystemClock.elapsedRealtime();
           if (++missed >= 2 && now - lastRepair >= 120000) {
@@ -670,6 +699,7 @@ public class Session extends Service {
     if (type == 5584 && active != null) {
       long result = new Fields(bytes).n(1);
       if (result > 1) {
+        measure(false);
         presence = "Steam · Durum isteği reddedildi (" + result + ")";
         show(presence);
       }
@@ -842,6 +872,11 @@ public class Session extends Service {
       parsed.sort((a, b) -> Integer.compare(b.minutes, a.minutes));
       lastSync = System.currentTimeMillis();
       games = Collections.unmodifiableList(parsed);
+      long total = -1;
+      for (Game game : parsed)
+        if (game.minutes >= 0) total = Math.max(0L,total) + game.minutes;
+      android.content.SharedPreferences shelf = getSharedPreferences("shelf"+steam,0);
+      shelf.edit().putLong("library",total).apply();
       resumeWhenReady();
       if (progress != null) {
         int now = -1;
@@ -886,6 +921,7 @@ public class Session extends Service {
   }
 
   void pauseForOtherDevice() {
+    measure(false);
     awake(false);
     worker.removeCallbacks(periodic);
     active = null;
@@ -932,6 +968,7 @@ public class Session extends Service {
     send(742, header(), Progress.play(g == null ? 0 : g.id));
     if (ended) return;
     long now = SystemClock.elapsedRealtime();
+    measure(false);
     active = g;
     if (g != null) {
       progress = continuing ? progress.resume(now) : new Progress(g.id, g.name, g.minutes, now);
@@ -964,6 +1001,7 @@ public class Session extends Service {
   void end(String s) {
     if (ended) return;
     ended = true;
+    measure(false);
     cancelDirectory();
     awake(false);
     ready = false;
@@ -992,6 +1030,7 @@ public class Session extends Service {
 
   public void onDestroy() {
     ended = true;
+    measure(false);
     if (networks != null) {
       try {
         getSystemService(android.net.ConnectivityManager.class).unregisterNetworkCallback(networks);

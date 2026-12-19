@@ -4,7 +4,6 @@ import android.app.*;
 import android.content.*;
 import android.graphics.*;
 import android.graphics.drawable.*;
-import android.os.*;
 import android.text.*;
 import android.view.*;
 import android.widget.*;
@@ -17,18 +16,28 @@ final class LibraryView {
   final SharedPreferences prefs;
   final ArrayList<Session.Game> shown = new ArrayList<>();
   final GridView list;
-  final ImageButton mode;
+  final ImageButton mode, gift;
+  final LinearLayout dashboard;
+  final TextView totalTime;
+  long displayed = -1;
+
+  void updateTotal() {
+    long seconds = prefs.getLong("ms",0)/1000;
+    if (displayed == seconds) return;
+    displayed = seconds;
+    totalTime.setText(Timeline.duration(seconds*1000,L.en));
+  }
   boolean tiles;
   final BaseAdapter adapter;
   final TextView status, count, all, favs, sort, empty, action, gameTitle, time, delta;
   final LinearLayout bar, bannerText;
   final LinearLayout sessionBar;
   final EditText search;
-  final int mint = 0xffff8956,
-      white = 0xfff6f4ee,
-      gray = 0xffb8b8b2,
-      dark = 0xff111212,
-      surface = 0xff212221;
+  final int mint = 0xff76ebc6,
+      white = 0xfff4f8fc,
+      gray = 0xffa4b6c7,
+      dark = 0xff0b121b,
+      surface = 0xff192633;
   int order;
   boolean favorites;
   Progress previous;
@@ -64,7 +73,7 @@ final class LibraryView {
 
   GradientDrawable bg(int color, int radius) {
     GradientDrawable d = m.shape(color);
-    d.setCornerRadius(dp(Math.min(radius,8)));
+    d.setCornerRadius(dp(Math.min(radius,18)));
     return d;
   }
 
@@ -114,7 +123,7 @@ final class LibraryView {
         + L.t(" oynandı\n", " played\n")
         + (known == 0
             ? L.t("Süre bekleniyor", "Waiting for playtime")
-            : NumberFormat.getIntegerInstance(L.en ? Locale.US : new Locale("tr", "TR"))
+            : NumberFormat.getIntegerInstance(L.en ? Locale.US : Locale.forLanguageTag("tr-TR"))
                     .format(minutes / 60)
                 + L.t(" sa ", " h ")
                 + minutes % 60
@@ -143,6 +152,9 @@ final class LibraryView {
                 + "\n"
                 + state
                 + "\n\n"
+                + L.t("ReqaL süresi · ","ReqaL time · ") + totalTime.getText()
+                + L.t("\n0.10.0’dan beri bu cihazda oyun kimliği eşleşen süre. Steam’in yazdığı süre farklı olabilir.\n\n",
+                    "\nTime on this device with matching game presence since 0.10.0. Steam credit may differ.\n\n")
                 + summary()
                 + L.t("\n\nSon bağlantı olayları\n", "\n\nRecent connection events\n")
                 + L.status(s.reason())
@@ -176,7 +188,7 @@ final class LibraryView {
 
   String duration(Session.Game g) {
     if (g.minutes < 0) return L.t("Süre bilgisi yok", "Playtime unavailable");
-    return NumberFormat.getIntegerInstance(L.en ? Locale.US : new Locale("tr", "TR"))
+    return NumberFormat.getIntegerInstance(L.en ? Locale.US : Locale.forLanguageTag("tr-TR"))
             .format(g.minutes / 60)
         + L.t(" sa ", " h ")
         + g.minutes % 60
@@ -272,6 +284,12 @@ final class LibraryView {
     logo.setAutoSizeTextTypeUniformWithConfiguration(
         12, 22, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
     top.addView(logo, new LinearLayout.LayoutParams(0, dp(44), 1));
+    gift = new ImageButton(m);
+    gift.setImageResource(R.drawable.gift);
+    gift.setContentDescription(L.t("Fırsatlar","Deals"));
+    gift.setBackgroundColor(Color.TRANSPARENT);
+    top.addView(gift,dp(44),dp(44));
+    gift.setOnClickListener(v->Deals.show(m));
     top.addView(m.language());
     TextView refresh =
         tap(
@@ -293,7 +311,7 @@ final class LibraryView {
                 : s.user.substring(0, 1).toUpperCase(Locale.ROOT),
             16,
             this::account);
-    user.setBackground(bg(0xff313230, 25));
+    user.setBackground(bg(0xff1a3540, 25));
     user.setTextColor(mint);
     user.setContentDescription(L.t("Hesap ve çıkış", "Account and sign out"));
     pad(user, 0, 0);
@@ -301,12 +319,30 @@ final class LibraryView {
     add(m.root, top, 0);
     status = text("", 13, mint, false);
     status.setSingleLine();
-    status.setTextColor(0xffb8b8b2);
+    status.setTextColor(0xffa4b6c7);
     status.setEllipsize(TextUtils.TruncateAt.END);
     add(m.root, status, 5);
+    dashboard = row();
+    dashboard.setBackgroundResource(R.drawable.stats);
+    pad(dashboard,14,10);
+    LinearLayout metric = col();
+    add(metric,text(L.t("İstatistikler  ›","Statistics  ›"),12,mint,true),0);
+    totalTime = text("",22,white,true);
+    totalTime.setSingleLine();
+    totalTime.setAutoSizeTextTypeUniformWithConfiguration(12,22,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+    metric.addView(totalTime,-1,dp(31));
+    updateTotal();
+    metric.setOnClickListener(v->Statistics.show(m,prefs,s.games));
+    dashboard.addView(metric,grow());
+    TextView offers = tap(L.t("Fırsatlar","Deals"),14,()->Deals.show(m));
+    offers.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.gift,0,0,0);
+    offers.setCompoundDrawablePadding(dp(7));
+    offers.setBackground(bg(0xff24464a,14));
+    dashboard.addView(offers,-2,dp(48));
+    add(m.root,dashboard,10);
     sessionBar = row();
     sessionBar.setVisibility(View.GONE);
-    sessionBar.setBackground(m.shape(0xff272725));
+    sessionBar.setBackground(m.shape(0xff192e3b));
     pad(sessionBar, 12, 8);
     bannerText = col();
     gameTitle = text("", 15, white, true);
@@ -353,7 +389,7 @@ final class LibraryView {
     chips.addView(all, grow());
     chips.addView(favs, grow());
     mode = new ImageButton(m);
-    mode.setBackground(m.shape(0xff212221));
+    mode.setBackground(m.shape(0xff192633));
     mode.setScaleType(ImageView.ScaleType.CENTER);
     chips.addView(mode, dp(44), dp(44));
     add(m.root, chips, 7);
@@ -396,7 +432,7 @@ final class LibraryView {
           }
         };
     list.setAdapter(adapter);
-    list.setSelector(m.shape(0x22ff804a));
+    list.setSelector(m.shape(0x2276ebc6));
     list.setEmptyView(empty);
     list.setOnItemClickListener((p, v, i, id) -> choose(shown.get(i)));
     search.addTextChangedListener(
@@ -430,6 +466,8 @@ final class LibraryView {
   void resize() {
     int height = m.root.getHeight() - m.root.getPaddingBottom() - m.root.getPaddingTop();
     boolean small = height > 0 && height < dp(445);
+    gift.setVisibility(search.hasFocus() ? View.VISIBLE : View.GONE);
+    dashboard.setVisibility(search.hasFocus() ? View.GONE : View.VISIBLE);
     boolean hide = (s.active == null && s.wanted == 0) || search.hasFocus() || small;
     bar.setVisibility(search.hasFocus() && small ? View.GONE : View.VISIBLE);
     sessionBar.setVisibility(hide ? View.GONE : View.VISIBLE);
@@ -458,7 +496,7 @@ final class LibraryView {
     int cols = Math.max(2, Math.min(5, (width - 28) / 170));
     list.setNumColumns(tiles ? cols : 1);
     list.setHorizontalSpacing(tiles ? dp(10) : 0);
-    list.setVerticalSpacing(tiles ? dp(12) : 1);
+    list.setVerticalSpacing(tiles ? dp(12) : dp(6));
     list.setPadding(0, dp(10), 0, dp(24));
     mode.setImageResource(tiles ? R.drawable.rows : R.drawable.tiles);
     mode.setContentDescription(
@@ -508,9 +546,10 @@ final class LibraryView {
         add(view, info, 1);
         return;
       }
-      pad(view, 6, 10);
+      view.setBackground(bg(0xff131e29,15));
+      pad(view, 10, 8);
       clip(cover, 10);
-      view.addView(cover, dp(44), dp(44));
+      view.addView(cover, dp(54), dp(46));
       name.setMaxLines(2);
       name.setEllipsize(TextUtils.TruncateAt.END);
       labels.setPadding(dp(12), 0, 0, 0);
@@ -529,7 +568,7 @@ final class LibraryView {
       name.setTextColor(now ? mint : white);
       hours.setText(duration(g));
       star.setText(pinned(g) ? "★" : "☆");
-      star.setTextColor(pinned(g) ? 0xffffcd83 : 0xff838580);
+      star.setTextColor(pinned(g) ? 0xffffcd83 : 0xff8da1b5);
       star.setContentDescription(
           g.name
               + (pinned(g)
@@ -582,8 +621,8 @@ final class LibraryView {
     sort.setText(L.t("Sırala  ⌄", "Sort  ⌄"));
     sort.setContentDescription(L.t("Sırala, ", "Sort, ") + orders[order]);
     count.setText("  " + shown.size());
-    all.setBackground(bg(favorites ? 0 : 0xff39271e, 12));
-    favs.setBackground(bg(favorites ? 0xff39271e : 0, 12));
+    all.setBackground(bg(favorites ? 0 : 0xff173937, 12));
+    favs.setBackground(bg(favorites ? 0xff173937 : 0, 12));
     all.setSelected(!favorites);
     favs.setSelected(favorites);
     all.setTextColor(favorites ? gray : mint);
