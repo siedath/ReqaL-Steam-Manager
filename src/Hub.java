@@ -207,6 +207,37 @@ final class Hub {
     button(t("Hesap ve bağlantı","Account and connection"),()->new AlertDialog.Builder(m)
         .setTitle(s.user).setMessage(L.status(s.status)+"\n"+L.status(s.reason()))
         .setPositiveButton(t("Tamam","OK"),null).show());
+    title(t("Para Geldi bildirimi","Para Geldi notification"));
+    boolean alerts=MoneyAlert.enabled(m);
+    Switch money=new Switch(m);
+    money.setMinHeight(m.dp(48));
+    money.setText(t("75 dakikada bir bildirim","Notify every 75 minutes"));
+    money.setChecked(alerts);
+    m.add(body,money,8);
+    TextView remaining=m.label("",14,m.muted,false);
+    m.add(body,remaining,4);
+    Runnable moneyCountdown=new Runnable(){ public void run(){
+      if(!valid() || remaining.getParent()==null) return;
+      long left=MoneyAlert.next(m)-System.currentTimeMillis();
+      if(!MoneyAlert.enabled(m)) remaining.setText(t("Bildirimler kapalı","Notifications are off"));
+      else if(left<=0) remaining.setText(t("Bildirim hazırlanıyor…","Notification due…"));
+      else remaining.setText(t("Sonraki bildirime kalan: ","Next notification in: ")+
+        String.format(Locale.US,"%02d:%02d",left/3600000,(left/60000)%60));
+      if(MoneyAlert.enabled(m)) m.h.postDelayed(this,1000);
+    }};
+    money.setOnCheckedChangeListener((v,on)->{
+      if(on && android.os.Build.VERSION.SDK_INT>=33 &&
+          m.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0) {
+        v.setChecked(false);
+        m.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},4);
+        return;
+      }
+      MoneyAlert.setEnabled(m,on);
+      m.h.removeCallbacks(moneyCountdown);
+      m.h.post(moneyCountdown);
+    });
+    moneyCountdown.run();
+    button(t("Bildirimi önizle","Preview notification"),()->MoneyAlert.preview(m));
     title(t("Görünüm","Appearance"));
     button(t("Tema ve vurgu rengi","Theme and accent"),()->new AlertDialog.Builder(m)
       .setItems(new String[]{t("Gece  /  Nane","Night  /  Mint"),"AMOLED  /  Mint",t("Gece  /  Buz","Night  /  Ice"),t("AMOLED  /  Amber","AMOLED  /  Amber")},
