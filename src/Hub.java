@@ -213,17 +213,6 @@ final class Hub {
     money.setMinHeight(m.dp(48));
     money.setText(t("75 dakikada bir bildirim","Notify every 75 minutes"));
     money.setChecked(alerts);
-    money.setOnCheckedChangeListener((v,on)->{
-      if(on && android.os.Build.VERSION.SDK_INT>=33 &&
-          m.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0) {
-        v.setChecked(false);
-        m.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},4);
-        return;
-      }
-      MoneyAlert.setEnabled(m,on);
-      m.h.removeCallbacks(moneyCountdown);
-      m.h.post(moneyCountdown);
-    });
     m.add(body,money,8);
     TextView remaining=m.label("",14,m.muted,false);
     m.add(body,remaining,4);
@@ -236,6 +225,17 @@ final class Hub {
         String.format(Locale.US,"%02d:%02d",left/3600000,(left/60000)%60));
       if(MoneyAlert.enabled(m)) m.h.postDelayed(this,1000);
     }};
+    money.setOnCheckedChangeListener((v,on)->{
+      if(on && android.os.Build.VERSION.SDK_INT>=33 &&
+          m.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0) {
+        v.setChecked(false);
+        m.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},4);
+        return;
+      }
+      MoneyAlert.setEnabled(m,on);
+      m.h.removeCallbacks(moneyCountdown);
+      m.h.post(moneyCountdown);
+    });
     moneyCountdown.run();
     button(t("Bildirimi önizle","Preview notification"),()->MoneyAlert.preview(m));
     title(t("Görünüm","Appearance"));
